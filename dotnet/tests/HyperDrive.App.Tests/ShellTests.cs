@@ -180,4 +180,33 @@ public class ShellTests
         Assert.Equal(404, Assert.Throws<ActionError>(() => app.WebActions.TeamScoreup(1, 1)).Status);
         Assert.Equal("is_event", (string?)((JsonObject)app.WebActions.GetTournamentEvents("https://www.start.gg/tournament/t/event/e")!)["error"]);
     }
+
+    /// <summary>Every web and dashboard action is the program's: none answers NOT_MIGRATED.</summary>
+    [Fact]
+    public void EveryActionIsImplemented()
+    {
+        static IEnumerable<string> Missing(Type type, Type @base) => @base.GetMethods()
+            .Where(m => m.IsVirtual && m.DeclaringType == @base)
+            .Where(m => type.GetMethod(m.Name, [.. m.GetParameters().Select(p => p.ParameterType)])?.DeclaringType == @base)
+            .Select(m => m.Name);
+        Assert.Empty(Missing(typeof(Web.WebActions), typeof(Web.WebActionsBase)));
+        Assert.Empty(Missing(typeof(Web.DashboardActions), typeof(Web.DashboardActionsBase)));
+    }
+
+    [AvaloniaFact]
+    public void DashboardStatusAndTheme()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        var status = (JsonObject)app.DashboardActions.Status()!;
+        Assert.False((bool)status["tournament"]!["loaded"]!);
+        Assert.False((bool)status["completedSets"]!["supported"]!);
+        Assert.Equal(0, (int)status["reporting"]!["pending"]!);
+        var theme = (JsonObject)app.DashboardActions.Theme()!;
+        Assert.True((bool)theme["dark"]!);
+        Assert.Equal("#ffb800", (string?)theme["colors"]!["accent"]);
+        Assert.Equal(409, ((Reply)app.DashboardActions.CompletedSetsPull()!).Status);
+        Assert.Equal("Could not find game nope", app.WebActions.SetGame(new JsonObject { ["codename"] = "nope" }));
+        Assert.Equal("invalid_url", (string?)((JsonObject)app.DashboardActions.TournamentEvents("not a link")!)["error"]);
+    }
 }

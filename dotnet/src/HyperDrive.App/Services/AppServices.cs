@@ -146,6 +146,8 @@ public sealed class AppServices : IAsyncDisposable
     {
         _ = Games.UiMountedAsync();
         Tournament.UiMounted();
+        // The completed sets' auto pull (HyperDrive.py starts it with the window)
+        Tournament.RegisterCompletedSetsJob(Scheduler);
         Server = new HyperDriveServer(new ServerServices(Root, State, Settings, WebActions, DashboardActions,
             Reporting, Wiki, Ui, Players), url);
         Players.DbUpdated += () => Server.BroadcastAction("get_playerdb");

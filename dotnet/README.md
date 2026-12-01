@@ -1,7 +1,8 @@
 # HyperDrive in C#
 
-The migration of HyperDrive to C# and .NET 10. The Python app stays the working one until the GUI
-is migrated, to Avalonia. Until then this code isn't connected to it.
+HyperDrive ported to C# and .NET 10: the desktop app on Avalonia, the web server and all the program's
+logic. It reads and writes the same files as the Python app (`user_data`, `out/`, the layouts'
+state), so it can replace it on the same folder.
 
 ## Projects
 
@@ -17,8 +18,10 @@ is migrated, to Avalonia. Until then this code isn't connected to it.
 | `Core/Layouts` | The layouts' themes: options, built-in themes, the CSS and files the layouts read | `LayoutOptions/LayoutThemes.py` |
 | `Core/Help` | The guide (Markdig) | `Wiki.py` |
 | `Core/Helpers` | The scheduler, player media (avatars, sponsor logos, custom player data), the bad word filter, pronouns, display controls, alt text, the stage strike | `Scheduler.py`, `Helpers/MediaHelper.py`, `Helpers/SponsorHelper.py`, `Helpers/DynamicExport.py`, `Helpers/BadWordFilter.py`, `Helpers/PronounHelper.py`, `Helpers/DisplayControlsHelper.py`, `Helpers/AltTextHelper.py`, `StageStrikeLogic.py` |
+| `HyperDrive.App` | The desktop app (Avalonia 12, Fluent, Dock): the main window and its command bar, the nine panels, the windows (settings, player database, assets, guide, layout themes, about), HyperDrive's theme and icons, the web actions | `HyperDrive.py`, the widgets and windows, `Theme.py`, `CommandBar.py`, `WebServerActions.py`, `WebDashboard.py` |
 | `HyperDrive.Server` | The web server on ASP.NET Core and Kestrel, with its own Socket.IO v4 server, and the `/admin` player editor | `WebServer.py`, `WebActionRegistry.py`, `WebDashboard.py`, `WebReporting.py`, `LayoutList.py` |
-| `tests/HyperDrive.Tests` | xUnit tests, ported from `test/` | |
+| `tests/HyperDrive.Tests` | xUnit tests of Core and the server, ported from `test/` | |
+| `tests/HyperDrive.App.Tests` | Headless UI tests (Avalonia.Headless); they save screenshots in their `bin/.../screenshots` | |
 
 Parry.gg isn't ported. `PORTING.md` has the conventions, and `package.sh` builds the single-file
 release (`.github/workflows/build_dotnet.yml`).
@@ -29,32 +32,27 @@ Socket.IO with `transports: ["websocket"]`, and the state protocol is the same
 the same as Python's, so browsers stay unlocked. Polling isn't supported: a client that asks for it
 gets a 400.
 
-## What the program provides
+## How it fits together
 
-The server takes everything through `ServerServices`, so the Avalonia app can host it in its own
-process:
+`HyperDrive.App` makes every service once (`Services/AppServices.cs`) and runs the web server in its
+own process. The server takes the program through `ServerServices`:
 
-- `IWebActions`: one method per action of `ActionRegistry`, for the HTTP routes and socket.io
-  events (`WebServerActions.py`).
-- `IDashboardActions` and `IReporting`: the dashboard and set reporting (`WebReporting`, which
-  reads the event's sets from start.gg's site API and reports them with the API token). The guide is
-  `HyperDrive.Core.Help.Wiki` (Markdig), shown in the program's language.
-- `IUiDispatcher`: runs the actions marked `Gui` on the UI thread, which will be Avalonia's
-  `Dispatcher.UIThread`.
-- `PlayerDb`: the local player database (`user_data/players.db`), which `/admin` edits with
-  plain server-rendered pages (sqladmin in Python). The program connects its `DbUpdated` to
-  `BroadcastAction("get_playerdb")`.
+- `IWebActions` and `IDashboardActions`: one method per action of `ActionRegistry` and per dashboard
+  route. The app implements them in `Web/WebActions.cs`, each panel's in its own folder.
+- `IReporting`: web reporting (`WebReporting`), with the scoreboards' start.gg reporter.
+- `IUiDispatcher`: runs the actions marked `Gui` on Avalonia's UI thread.
+- `PlayerDb`, which `/admin` also edits, and the guide (`HyperDrive.Core.Help.Wiki`).
 
-Until those parts are migrated, `NotMigrated.Create<T>()` stands in for them and every call
-answers `501 NOT_MIGRATED`.
-
-To push to clients from the program, `HyperDriveServer` has `SendProgramState`, `BroadcastAction`
-(for example `"get_characters"` once the game changes) and `BroadcastDisplayState`.
+To push to clients, `HyperDriveServer` has `SendProgramState`, `BroadcastAction` (for example
+`"get_characters"` once the game changes) and `BroadcastDisplayState`.
 
 ## Running
 
 ```sh
 dotnet test dotnet/HyperDrive.slnx
-# The server on its own, serving the repository's files and out/program_state.json on port 5500
+# The app, on the repository's folder (or HyperDrive's, as the release bundles it)
+dotnet run --project dotnet/src/HyperDrive.App -- .
+# The web server alone, without the app: it serves the files and out/program_state.json, and its
+# actions answer 501 NOT_MIGRATED
 dotnet run --project dotnet/src/HyperDrive.Server -- .
 ```
