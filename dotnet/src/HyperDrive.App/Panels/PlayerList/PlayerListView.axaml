@@ -1,0 +1,66 @@
+<!-- The Player List panel (PlayerListWidget.py, PlayerList.py): the list's options on top, its
+     slots under them, each a title row (place, team name, score) over its players. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.PlayerListView">
+  <UserControl.Styles>
+    <Style Selector="NumericUpDown">
+      <Setter Property="FormatString" Value="0" />
+      <Setter Property="Increment" Value="1" />
+      <Setter Property="Width" Value="120" />
+    </Style>
+    <Style Selector="StackPanel.option > TextBlock">
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="commandBar">
+      <WrapPanel ItemSpacing="14" LineSpacing="8">
+        <StackPanel Classes="option">
+          <TextBlock Text="{app:Tr 'Number of slots'}" />
+          <NumericUpDown x:Name="SlotNumber" Minimum="0" Maximum="99" />
+        </StackPanel>
+        <StackPanel Classes="option">
+          <TextBlock Text="{app:Tr 'Players per slot'}" />
+          <NumericUpDown x:Name="PlayerPerTeam" Minimum="0" Maximum="99" />
+        </StackPanel>
+        <StackPanel Classes="option">
+          <TextBlock Text="{app:Tr 'Characters per player'}" />
+          <NumericUpDown x:Name="CharNumber" Minimum="0" Maximum="99" />
+        </StackPanel>
+        <StackPanel Classes="option">
+          <TextBlock Text="{app:Tr 'Show scores'}" />
+          <CheckBox x:Name="ShowScores" />
+        </StackPanel>
+        <StackPanel Classes="option">
+          <TextBlock Text="{app:Tr 'Start slots collapsed'}" />
+          <CheckBox x:Name="StartCollapsed" />
+        </StackPanel>
+        <StackPanel Classes="option">
+          <TextBlock Text="{app:Tr 'Compact players'}" />
+          <CheckBox x:Name="CompactPlayers" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+          <Button x:Name="CollapseAll" ToolTip.Tip="{app:Tr 'Collapse every slot to its title'}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><theming:Icon Kind="arrow_right" /><TextBlock Text="{app:Tr 'Collapse all'}" /></StackPanel>
+          </Button>
+          <Button x:Name="ExpandAll">
+            <StackPanel Orientation="Horizontal" Spacing="6"><theming:Icon Kind="arrow_down" /><TextBlock Text="{app:Tr 'Expand all'}" /></StackPanel>
+          </Button>
+          <Button x:Name="LoadStandings">
+            <TextBlock x:Name="LoadStandingsText" Text="{app:Tr 'Load tournament standings'}" />
+          </Button>
+          <Button x:Name="ResultsButton" Content="{app:Tr 'Generate Descriptive Text for Results'}" />
+          <Button x:Name="EyeButton" ToolTip.Tip="{app:Tr 'Display options'}">
+            <theming:Icon Kind="eye" Width="18" Height="18" />
+          </Button>
+        </StackPanel>
+      </WrapPanel>
+    </Border>
+    <ScrollViewer>
+      <StackPanel x:Name="SlotsPanel" Margin="10" Spacing="8" />
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

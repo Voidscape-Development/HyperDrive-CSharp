@@ -4,8 +4,12 @@ using HyperDrive.App.Services;
 
 namespace HyperDrive.App.Panels;
 
-/// <summary>The Crew/Team Battle panel. Not ported yet: a placeholder.</summary>
-public sealed class TeamBattlePanel(AppServices app) : AppPanel(app, "team_battle", "Crew/Team Battle")
+/// <summary>The Crew/Team Battle panel (TeamBattleWidget.py).</summary>
+public sealed class TeamBattlePanel : AppPanel
 {
-    public override Control CreateView() => PanelRegistry.Placeholder(this);
+    public TeamBattlePanel(AppServices app) : base(app, "team_battle", "Crew/Team Battle") => Battle = TeamBattle.For(app);
+
+    public TeamBattle Battle { get; }
+
+    public override Control CreateView() => new TeamBattleView(App, Battle);
 }
