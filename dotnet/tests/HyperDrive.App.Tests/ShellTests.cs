@@ -1,0 +1,157 @@
+using System.Text.Json.Nodes;
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Dock.Model.Controls;
+using Dock.Model.Core;
+using HyperDrive.App.Docking;
+using HyperDrive.App.Theming;
+using HyperDrive.App.Views;
+using HyperDrive.Server;
+
+namespace HyperDrive.App.Tests;
+
+public class ShellTests
+{
+    /// <summary>Where the tests save what they draw, to look at.</summary>
+    public static string Screenshot(MainWindow window, string name)
+    {
+        var dir = Path.Combine(AppContext.BaseDirectory, "screenshots");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, name + ".png");
+#pragma warning disable CS0618 // The default PNG encoding is what's wanted
+        window.CaptureRenderedFrame()?.Save(path);
+#pragma warning restore CS0618
+        return path;
+    }
+
+    [AvaloniaFact]
+    public void ShowsEveryPanelTabbed()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        var window = new MainWindow(app) { Width = 1100, Height = 700 };
+        window.Show();
+
+        var tools = window.Layout.VisibleDockables![0] is IProportionalDock main ? main.VisibleDockables![0] as IDocumentDock : null;
+        Assert.NotNull(tools);
+        Assert.Equal(["scoreboard", "stage", "commentary", "tournament_info", "team_battle", "player_list", "bracket", "stream_queue", "display_controls"],
+            tools.VisibleDockables!.Select(d => d.Id));
+        Assert.Equal("scoreboard", tools.ActiveDockable!.Id);
+        Assert.True(File.Exists(Screenshot(window, "main-dark")));
+
+        app.Settings.Set("appearance.theme", "light");
+        Theme.Apply(Application.Current!, app.Settings);
+        Assert.True(File.Exists(Screenshot(window, "main-light")));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ClosedPanelsStayClosedAndNewOnesShow()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        var window = new MainWindow(app);
+        window.Show();
+        var factory = new DockFactory(Panels.PanelRegistry.Create(app));
+        var layout = factory.CreateLayout();
+        factory.InitLayout(layout);
+        factory.CloseDockable(factory.Panels.Single(p => p.Id == "bracket"));
+        var node = factory.Describe(layout);
+        Assert.Equal(["bracket"], node.Hidden);
+
+        // A workspace saved before a panel existed: the new panel is shown, the closed one isn't
+        var saved = node with { Hidden = [], Children = [new("tabs", Panels: ["scoreboard", "stage"])] };
+        var workspaces = new Workspaces(app.Settings);
+        workspaces.Save("Two", saved);
+        Assert.Equal("Two", workspaces.Current);
+        Assert.Equal(["scoreboard", "stage"], workspaces.Load("Two")!.Children![0].Panels);
+        var rebuilt = factory.Build(node);
+        factory.InitLayout(rebuilt);
+        Assert.DoesNotContain("bracket", DockFactory.ShownPanels(rebuilt));
+        Assert.Equal(8, DockFactory.ShownPanels(rebuilt).Count);
+
+        factory.Show(rebuilt, factory.Panels.Single(p => p.Id == "bracket"));
+        Assert.Contains("bracket", DockFactory.ShownPanels(rebuilt));
+        workspaces.Delete("Two");
+        Assert.Equal("", workspaces.Current);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void RestoresTheLayoutItClosedWith()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        var window = new MainWindow(app);
+        window.Show();
+        var bracket = window.Layout.VisibleDockables![0] is IDock main
+            ? ((IDock)main.VisibleDockables![0]).VisibleDockables!.Single(d => d.Id == "bracket") : null;
+        bracket!.Factory!.CloseDockable(bracket);
+        window.Close();
+
+        var again = new MainWindow(app);
+        again.Show();
+        Assert.DoesNotContain("bracket", DockFactory.ShownPanels(again.Layout));
+        again.Close();
+    }
+
+    [AvaloniaFact]
+    public void ThemeColors()
+    {
+        var dark = Theme.BuiltinTheme(Theme.Dark);
+        Assert.Equal("#ffb800", Theme.Hex(dark.Colors["accent"]));
+        // The default amber is deeper on light backgrounds
+        Assert.Equal("#f0a500", Theme.Hex(Theme.BuiltinTheme(Theme.Light).Colors["accent"]));
+        Assert.Equal("#123456", Theme.Hex(Theme.BuiltinTheme(Theme.Light, "#123456").Colors["accent"]));
+        var colors = Theme.Colors(dark);
+        // Dark text reads better on the amber than white
+        Assert.Equal("#111111", Theme.Hex(colors["onAccent"]));
+        Assert.True(Theme.Contrast(colors["accentText"], colors["window"]) >= 4.5);
+
+        // A custom theme with only a light background takes the light theme's other colors
+        var custom = Theme.Normalize(JsonNode.Parse("""{"colors":{"window":"#fafafa"},"radius":99,"spacing":"x"}"""), "Mine");
+        Assert.Equal(Theme.Hex(Theme.BuiltinTheme(Theme.Light).Colors["text"]), Theme.Hex(custom.Colors["text"]));
+        Assert.Equal(Theme.MaxRadius, custom.Radius);
+        Assert.Equal(Theme.Normal, custom.Spacing);
+        Assert.Throws<FormatException>(() => Theme.Normalize(JsonNode.Parse("""{"colors":{}}""")));
+        Assert.Equal(0, Theme.PresetTheme("high_contrast_dark").Radius);
+    }
+
+    [AvaloniaFact]
+    public void ThemeSettings()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        Assert.Equal(Theme.Dark, Theme.Mode(app.Settings));
+        app.Settings.Set("light_mode", true);
+        Assert.Equal(Theme.Light, Theme.Mode(app.Settings));
+        app.Settings.Set("appearance.theme", "custom:Nope");
+        Assert.Equal(Theme.Light, Theme.Mode(app.Settings));
+
+        var theme = Theme.Normalize(JsonNode.Parse("""{"colors":{"window":"#101010","accent":"#00ff00"}}"""), Theme.UniqueName(app.Settings, " Mine "));
+        Theme.SaveCustomTheme(app.Settings, theme);
+        Assert.Equal("Mine (2)", Theme.UniqueName(app.Settings, "Mine"));
+        app.Settings.Set("appearance.theme", "custom:Mine");
+        Theme.Apply(Application.Current!, app.Settings);
+        Assert.Equal(Color.Parse("#00ff00"), ((ISolidColorBrush)Application.Current!.Resources["HdAccent"]!).Color);
+
+        var file = Path.Combine(root.Path, "mine.json");
+        Theme.Export(theme, file);
+        Assert.Equal("Mine", Theme.Import(file).Name);
+    }
+
+    [AvaloniaFact]
+    public void ShellWebActions()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        var names = (JsonObject)app.WebActions.GetMatchNames()!;
+        Assert.NotEmpty(names["match"]!.AsObject());
+        Assert.Equal(400, ((Reply)app.WebActions.GetStates(null)!).Status);
+        Assert.NotEmpty((JsonObject)app.WebActions.GetStates("US")!);
+        Assert.Equal(501, Assert.Throws<ActionError>(() => app.WebActions.TeamScoreup(1, 1)).Status);
+        Assert.Equal("is_event", (string?)((JsonObject)app.WebActions.GetTournamentEvents("https://www.start.gg/tournament/t/event/e")!)["error"]);
+    }
+}

@@ -1,0 +1,253 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Dock.Model.Controls;
+using HyperDrive.App.Docking;
+using HyperDrive.App.Panels;
+using HyperDrive.App.Services;
+using AppTheme = HyperDrive.App.Theming.Theme;
+using HyperDrive.Core.Tournament;
+
+namespace HyperDrive.App.Views;
+
+/// <summary>
+/// The main window (HyperDrive.py): the command bar on top, the panels in a dock layout under it.
+/// The bar shows what's loaded (the tournament, the completed sets' auto pull) and has the window's
+/// own controls: workspaces, the panels to show, the player database and the menu.
+/// </summary>
+public partial class MainWindow : Window
+{
+    readonly AppServices _app;
+    readonly DockFactory _factory;
+    readonly Workspaces _workspaces;
+    readonly HashSet<string> _activities = [];
+
+    public IRootDock Layout { get; private set; } = null!;
+
+    public MainWindow(AppServices app)
+    {
+        InitializeComponent();
+        _app = app;
+        _factory = new DockFactory(PanelRegistry.Create(app));
+        _workspaces = new Workspaces(app.Settings);
+        // The program starts with one scoreboard (the scoreboard panel makes them)
+        app.Scoreboards.SetAmount(1);
+        SetLayout(_workspaces.Last);
+        Scaled.LayoutTransform = new ScaleTransform(AppTheme.UiScale(app.Settings), AppTheme.UiScale(app.Settings));
+
+        TournamentChip.Click += (_, _) => ShowMenu(TournamentChip, TournamentMenu());
+        CompletedSetsPill.Click += (_, _) => ShowMenu(CompletedSetsPill, CompletedSetsMenu());
+        WorkspaceButton.Click += (_, _) => ShowMenu(WorkspaceButton, WorkspaceMenu());
+        PanelsButton.Click += (_, _) => ShowMenu(PanelsButton, PanelsMenu());
+        PlayerDbButton.Click += (_, _) => OpenWeb("/admin");
+        MenuButton.Click += (_, _) => ShowMenu(MenuButton, MainMenu());
+
+        var tdm = app.Tournament;
+        tdm.TournamentChanged += () => Dispatcher.UIThread.Post(UpdateBar);
+        tdm.TournamentDataUpdated += _ => Dispatcher.UIThread.Post(UpdateBar);
+        tdm.ActivityStarted += a => Dispatcher.UIThread.Post(() => { _activities.Add(a); UpdateBar(); });
+        tdm.ActivityFinished += a => Dispatcher.UIThread.Post(() => { _activities.Remove(a); UpdateBar(); });
+        tdm.ShowTournamentError += (url, message, retry) => Dispatcher.UIThread.Post(() => _ = Message(Tr.App("Couldn't load the tournament"), $"{url}\n\n{message}"));
+        _workspaces.Changed += UpdateBar;
+        UpdateBar();
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        _workspaces?.SaveLast(_factory.Describe(Layout));
+        base.OnClosing(e);
+    }
+
+    void SetLayout(DockNode? node)
+    {
+        // Panels a saved layout doesn't know (added since) are shown in the first tool dock
+        var layout = node is null ? _factory.CreateLayout() : _factory.Build(node);
+        _factory.InitLayout(layout);
+        if (node is not null)
+            foreach (var panel in _factory.Panels.Where(p => !Known(node, p.Id))) _factory.Show(layout, panel);
+        Layout = layout;
+        Dock.Layout = layout;
+    }
+
+    static bool Known(DockNode node, string id) =>
+        node.Panels?.Contains(id) == true || node.Children?.Any(c => Known(c, id)) == true || node.Hidden?.Contains(id) == true;
+
+    // =====================================================
+    // THE BAR
+    // =====================================================
+    void UpdateBar()
+    {
+        var tdm = _app.Tournament;
+        var name = (string?)(_app.State.Get("tournamentInfo.tournamentName") as JsonValue);
+        TournamentTitle.Text = tdm.Provider is null ? Tr.App("Set tournament") : string.IsNullOrEmpty(name) ? tdm.Provider.Url : name;
+        var eventName = (string?)(_app.State.Get("tournamentInfo.eventName") as JsonValue);
+        TournamentDetail.Text = tdm.Provider is null ? Tr.App("No tournament loaded") : eventName ?? tdm.Provider.Name;
+        TournamentDetail.IsVisible = TournamentDetail.Text != "";
+        CompletedSetsPill.IsVisible = tdm.CompletedSetsSupported;
+        CompletedSetsDot.Fill = (IBrush?)this.FindResource(AutoPull ? "HdStatusOk" : "HdDisabled");
+        Activity.Text = _activities.Count > 0 ? string.Join(", ", _activities) + "…" : "";
+        var workspace = _workspaces.Current;
+        WorkspaceButton.Content = workspace == "" ? Tr.App("Workspace") : workspace;
+        var hidden = _factory.Panels.Count - DockFactory.ShownPanels(Layout).Count;
+        PanelsButton.Content = hidden > 0 ? $"{Tr.App("Widgets")} ({hidden} {Tr.App("hidden")})" : Tr.App("Widgets");
+    }
+
+    bool AutoPull => _app.Settings.Get("general.completed_sets_auto_pull", false);
+
+    static void ShowMenu(Control target, MenuFlyout menu) => menu.ShowAt(target);
+
+    static MenuItem Item(string header, Action action, bool? check = null, bool enabled = true)
+    {
+        var item = new MenuItem { Header = header, IsEnabled = enabled };
+        if (check is { } c)
+        {
+            item.ToggleType = MenuItemToggleType.CheckBox;
+            item.IsChecked = c;
+        }
+        item.Click += (_, _) => action();
+        return item;
+    }
+
+    MenuFlyout TournamentMenu()
+    {
+        var tdm = _app.Tournament;
+        var menu = new MenuFlyout();
+        menu.Items.Add(Item(Tr.App(tdm.Provider is null ? "Load a tournament..." : "Load a different tournament..."), async () =>
+        {
+            var url = await InputDialog.Ask(this, Tr.App("Set tournament"), Tr.App("The event's link (start.gg):"),
+                _app.Settings.Get<string?>("TOURNAMENT_URL", null) ?? "");
+            if (url is not null) _app.WebActions.LoadTournament(url);
+        }));
+        if (tdm.Provider is null) return menu;
+        menu.Items.Add(Item(Tr.App("Repull entrants"), () => _app.DashboardActions.RepullEntrants()));
+        menu.Items.Add(Item(Tr.App("Unload tournament"), () => _app.DashboardActions.UnloadTournament()));
+        return menu;
+    }
+
+    MenuFlyout CompletedSetsMenu()
+    {
+        var menu = new MenuFlyout();
+        menu.Items.Add(Item(Tr.App("Auto pull"), () =>
+        {
+            _app.Tournament.SetCompletedSetsAutoPull(!AutoPull);
+            UpdateBar();
+        }, AutoPull));
+        menu.Items.Add(Item(Tr.App("Pull Latest Completed Sets from StartGG"), () => _ = _app.Tournament.GetCompletedSets()));
+        return menu;
+    }
+
+    MenuFlyout WorkspaceMenu()
+    {
+        var menu = new MenuFlyout();
+        var saved = _workspaces.Saved();
+        foreach (var name in saved.Keys.Order(StringComparer.OrdinalIgnoreCase))
+            menu.Items.Add(Item(name, () => SetLayout(_workspaces.Load(name)), name == _workspaces.Current));
+        if (saved.Count > 0) menu.Items.Add(new Separator());
+        menu.Items.Add(Item(Tr.App("Save current arrangement..."), async () =>
+        {
+            var name = await InputDialog.Ask(this, Tr.App("Save workspace"), Tr.App("Name of this arrangement of the widgets:"), _workspaces.Current);
+            if (!string.IsNullOrWhiteSpace(name)) _workspaces.Save(name.Trim(), _factory.Describe(Layout));
+        }));
+        if (saved.Count > 0)
+        {
+            var delete = new MenuItem { Header = Tr.App("Delete") };
+            foreach (var name in saved.Keys.Order(StringComparer.OrdinalIgnoreCase)) delete.Items.Add(Item(name, () => _workspaces.Delete(name)));
+            menu.Items.Add(delete);
+        }
+        menu.Items.Add(Item(Tr.App("Reset to default"), () =>
+        {
+            _workspaces.Reset();
+            SetLayout(null);
+        }));
+        return menu;
+    }
+
+    MenuFlyout PanelsMenu()
+    {
+        var menu = new MenuFlyout();
+        var shown = DockFactory.ShownPanels(Layout);
+        foreach (var panel in _factory.Panels)
+            menu.Items.Add(Item(panel.Title ?? panel.Id, () =>
+            {
+                if (shown.Contains(panel.Id)) _factory.CloseDockable(panel);
+                else _factory.Show(Layout, panel);
+                UpdateBar();
+            }, shown.Contains(panel.Id)));
+        return menu;
+    }
+
+    MenuFlyout MainMenu()
+    {
+        var menu = new MenuFlyout();
+        menu.Items.Add(Item(Tr.App("Guide"), () => OpenWeb("/wiki")));
+        menu.Items.Add(Item(Tr.App("Always on top"), () => Topmost = !Topmost, Topmost));
+        menu.Items.Add(Item(Tr.App("Player database"), () => OpenWeb("/admin")));
+        var language = new MenuItem { Header = Tr.App("Program language") };
+        var current = _app.Settings.Get<string?>("program_language", null) ?? "default";
+        language.Items.Add(Item(Tr.App("System language"), () => SetLanguage("default"), current == "default"));
+        foreach (var (code, names) in _app.Locale.Languages)
+            language.Items.Add(Item($"{names?[0]} / {names?[1]}", () => SetLanguage(code), current == code));
+        menu.Items.Add(language);
+        return menu;
+    }
+
+    void SetLanguage(string code)
+    {
+        _app.Settings.Set("program_language", code);
+        _ = Message(Tr.App("Program language"), Tr.App("The new language is used once HyperDrive is restarted."));
+    }
+
+    /// <summary>Opens one of the web server's pages, until the window it stands in for is ported.</summary>
+    void OpenWeb(string path)
+    {
+        try { Process.Start(new ProcessStartInfo(_app.WebAddress + path) { UseShellExecute = true }); }
+        catch (Exception e) { _ = Message(Tr.App("Couldn't open the page"), e.Message); }
+    }
+
+    Task Message(string title, string text) => InputDialog.Show(this, title, text);
+}
+
+/// <summary>Small dialogs: a line of text to type, or a message.</summary>
+public static class InputDialog
+{
+    /// <summary>What was typed, or null when cancelled.</summary>
+    public static async Task<string?> Ask(Window owner, string title, string label, string text = "")
+    {
+        var box = new TextBox { Text = text, MinWidth = 380 };
+        string? result = null;
+        var dialog = Dialog(title, label, box, () => result = box.Text ?? "", cancel: true);
+        box.AttachedToVisualTree += (_, _) => box.Focus();
+        await dialog.ShowDialog(owner);
+        return result;
+    }
+
+    public static Task Show(Window owner, string title, string text) => Dialog(title, text, null, null, cancel: false).ShowDialog(owner);
+
+    static Window Dialog(string title, string label, Control? content, Action? ok, bool cancel)
+    {
+        var window = new Window
+        {
+            Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, MaxWidth = 560,
+        };
+        var okButton = new Button { Content = Tr.App("OK"), IsDefault = true, Classes = { "accent" } };
+        okButton.Click += (_, _) => { ok?.Invoke(); window.Close(); };
+        var buttons = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
+        if (cancel)
+        {
+            var cancelButton = new Button { Content = Tr.App("Cancel"), IsCancel = true };
+            cancelButton.Click += (_, _) => window.Close();
+            buttons.Children.Add(cancelButton);
+        }
+        buttons.Children.Add(okButton);
+        var panel = new StackPanel { Spacing = 12, Margin = new Avalonia.Thickness(16) };
+        panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap });
+        if (content is not null) panel.Children.Add(content);
+        panel.Children.Add(buttons);
+        window.Content = panel;
+        return window;
+    }
+}

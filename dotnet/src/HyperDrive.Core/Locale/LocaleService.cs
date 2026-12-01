@@ -49,9 +49,9 @@ public sealed class LocaleService(string root, SettingsManager settings, ILogger
     public IReadOnlyDictionary<string, Dictionary<string, string>> DefaultNames => _defaultNames;
     public TournamentTerms CustomTerms { get; private set; } = TournamentTerms.Normalize(null);
 
-    /// <summary>src/i18n/mapping.json: the program's languages, and the locales each asset
-    /// language key is used for.</summary>
-    public JsonArray Languages { get; private set; } = [];
+    /// <summary>src/i18n/mapping.json: the program's languages ({code: [native name, English
+    /// name]}), and the locales each asset language key is used for.</summary>
+    public JsonObject Languages { get; private set; } = [];
     public JsonObject Remapping { get; private set; } = [];
 
     /// <summary>The match or phase names changed.</summary>
@@ -67,7 +67,7 @@ public sealed class LocaleService(string root, SettingsManager settings, ILogger
     public void Load(IReadOnlyList<string>? uiLanguages = null)
     {
         var mapping = JsonNode.Parse(File.ReadAllText(Path.Combine(I18n, "mapping.json")))!;
-        Languages = mapping["languages"]?.DeepClone() as JsonArray ?? [];
+        Languages = mapping["languages"]?.DeepClone() as JsonObject ?? [];
         Remapping = mapping["remapping"]?.DeepClone() as JsonObject ?? [];
         var countries = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "assets", "data_countries.json")))!.AsObject();
         _countries = countries.ToDictionary(p => p.Key,

@@ -38,12 +38,13 @@ jobs:
       - name: Publish and package
         run: dotnet/package.sh ${{ matrix.rid }} artifacts
 
-      # Starts the published server from its bundle and checks it serves the state and the guide
+      # Starts the published app from its bundle, on a virtual display, and checks its web server
+      # serves the state and the guide
       - name: Smoke test
         if: ${{ matrix.rid == 'linux-x64' }}
         working-directory: artifacts/HyperDrive-dotnet-linux-x64/HyperDrive
         run: |
-          ./HyperDrive.Server > ../server.log 2>&1 &
+          xvfb-run -a ./HyperDrive > ../server.log 2>&1 &
           server=$!
           for i in $(seq 1 60); do
             curl -sf http://127.0.0.1:5500/program-state > /dev/null && break

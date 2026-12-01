@@ -14,11 +14,14 @@ bundle="$out/$name/HyperDrive"
 rm -rf "${out:?}/$name" "$out/$name.zip" "$out/$name.tar.gz"
 mkdir -p "$bundle"
 
-# The native libraries (SkiaSharp, SQLite) go inside the executable
-# (IncludeNativeLibrariesForSelfExtract in HyperDrive.Server.csproj)
-dotnet publish "$repo/dotnet/src/HyperDrive.Server" -c Release -r "$rid" --self-contained \
+# The desktop app, with the web server in it. The native libraries (SkiaSharp, SQLite) go inside
+# the executable (IncludeNativeLibrariesForSelfExtract in HyperDrive.App.csproj), named
+# HyperDrive like the Python release's
+dotnet publish "$repo/dotnet/src/HyperDrive.App" -c Release -r "$rid" --self-contained \
   -p:PublishSingleFile=true -p:DebugType=None -o "$out/$name/publish"
-cp "$out/$name/publish/"HyperDrive.Server* "$bundle/"
+for file in "$out/$name/publish/"HyperDrive.App*; do
+  cp "$file" "$bundle/HyperDrive${file##*HyperDrive.App}"
+done
 
 cd "$repo"
 cp -r assets "$bundle/assets"

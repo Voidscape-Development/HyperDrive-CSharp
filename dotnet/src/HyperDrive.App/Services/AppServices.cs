@@ -1,0 +1,138 @@
+using Avalonia.Threading;
+using HyperDrive.App.Web;
+using HyperDrive.Core;
+using HyperDrive.Core.Assets;
+using HyperDrive.Core.Help;
+using HyperDrive.Core.Helpers;
+using HyperDrive.Core.Locale;
+using HyperDrive.Core.Players;
+using HyperDrive.Core.Reporting;
+using HyperDrive.Core.Tournament;
+using HyperDrive.Server;
+using Microsoft.Extensions.Logging;
+
+namespace HyperDrive.App.Services;
+
+/// <summary>
+/// The program: every service, made once at startup and handed to the views (HyperDrive.py's
+/// singletons). Panels reach what they need from here and register their web actions on
+/// <see cref="WebActions"/> and <see cref="DashboardActions"/>.
+/// </summary>
+public sealed class AppServices : IAsyncDisposable
+{
+    public string Root { get; }
+    public ILoggerFactory Loggers { get; }
+    public ILogger Log { get; }
+    public SettingsManager Settings { get; }
+    public StateManager State { get; }
+    public LocaleService Locale { get; }
+    public Countries Countries { get; }
+    public Translations Translations { get; }
+    public PlayerDb Players { get; }
+    public HttpClient Http { get; } = new() { Timeout = TimeSpan.FromSeconds(30) };
+    public GameAssetManager Games { get; }
+    public MediaHelper Media { get; }
+    public SponsorHelper Sponsors { get; }
+    public Scheduler Scheduler { get; }
+    public DynamicExport Export { get; }
+    public Pronouns Pronouns { get; }
+    public BadWordFilter BadWords { get; }
+    public ProgramContext Context { get; }
+    public TournamentDataManager Tournament { get; }
+    public Wiki Wiki { get; }
+    public WebActions WebActions { get; }
+    public DashboardActions DashboardActions { get; }
+    public Scoreboards Scoreboards { get; }
+    public UiDispatcher Ui { get; } = new();
+    public HyperDriveServer? Server { get; private set; }
+
+    /// <param name="root">The program's folder: assets/, layout/, user_data/, out/...</param>
+    public AppServices(string root, ILoggerFactory? loggers = null)
+    {
+        Root = Path.GetFullPath(root);
+        Loggers = loggers ?? LoggerFactory.Create(b => b.AddSimpleConsole(o => o.SingleLine = true));
+        Log = Loggers.CreateLogger("HyperDrive");
+        Settings = new SettingsManager(Path.Combine(Root, "user_data", "settings.json"), Log);
+        State = new StateManager(Root, Settings, Log);
+        Locale = new LocaleService(Root, Settings, Log);
+        Countries = new Countries(Root, Locale, Log);
+        Translations = new Translations(Root, Locale, Log);
+        Players = new PlayerDb(Root, Settings, Log);
+        Games = new GameAssetManager(Root, State, Locale, Http, Log);
+        Media = new MediaHelper(Root, Log);
+        Sponsors = new SponsorHelper(Media, State);
+        Scheduler = new Scheduler(Log);
+        Export = new DynamicExport(Media, Sponsors, Settings, State, Scheduler, Log);
+        Pronouns = new Pronouns(Root, Settings, Log);
+        BadWords = new BadWordFilter(Root, Settings, Locale, Log);
+        Context = new ProgramContext(Games, Players, Countries, Locale, Settings, Root);
+        Tournament = new TournamentDataManager(Context, Settings, State, Games, Translations,
+            SynchronizationContext.Current, logger: Log);
+        Wiki = new Wiki(Root, Log);
+        Scoreboards = new Scoreboards(State);
+        WebActions = new WebActions(this);
+        DashboardActions = new DashboardActions(this);
+    }
+
+    /// <summary>Loads what's saved, in the order Python did: settings, state, languages, players.
+    /// Before the UI is shown: the language and the theme come from here.</summary>
+    public void Load()
+    {
+        Settings.Load();
+        using (State.SaveBlock(watchdog: false))
+        {
+            State.Load();
+            // The scoreboards are made again (ScoreboardManager.py)
+            State.Unset("score");
+        }
+        Locale.Load();
+        Countries.Load();
+        Translations.Load();
+        Tr.Source = Translations;
+        Players.LoadDB();
+        Pronouns.Load();
+        _ = Task.Run(BadWords.Load);
+        Wiki.Load(Locale.ProgramLocale);
+    }
+
+    /// <summary>Once the window is up: the games, the tournament and the web server.</summary>
+    public async Task StartAsync(string? url = null)
+    {
+        _ = Games.UiMountedAsync();
+        Tournament.UiMounted();
+        Server = new HyperDriveServer(new ServerServices(Root, State, Settings, WebActions, DashboardActions,
+            NotMigrated.Create<IReporting>(), Wiki, Ui, Players), url);
+        Players.DbUpdated += () => Server.BroadcastAction("get_playerdb");
+        Games.GameLoaded += () => Server.BroadcastAction("get_characters");
+        try { await Server.StartAsync(); }
+        catch (Exception e) { Log.LogError(e, "The web server couldn't start"); }
+    }
+
+    /// <summary>The address the web server answers on, for the links the program opens.</summary>
+    public string WebAddress => Server?.Addresses.FirstOrDefault()?.Replace("0.0.0.0", "localhost")
+        ?? $"http://localhost:{Settings.Get("general.webserver_port", 5500)}";
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Server is not null)
+        {
+            await Server.StopAsync();
+            await Server.DisposeAsync();
+        }
+        State.FlushPendingSave();
+        Scheduler.Dispose();
+        Http.Dispose();
+    }
+}
+
+/// <summary>Runs the web actions that use the UI on Avalonia's UI thread.</summary>
+public sealed class UiDispatcher : IUiDispatcher
+{
+    public object? Invoke(Func<object?> fn, TimeSpan timeout)
+    {
+        if (Dispatcher.UIThread.CheckAccess()) return fn();
+        var operation = Dispatcher.UIThread.InvokeAsync(fn);
+        if (!operation.GetTask().Wait(timeout)) throw new TimeoutException();
+        return operation.GetTask().GetAwaiter().GetResult();
+    }
+}
