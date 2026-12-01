@@ -24,6 +24,12 @@ public static class Json
     public static JsonNode? ToNode(object? value) =>
         value as JsonNode ?? (value is null ? null : JsonSerializer.SerializeToNode(value, Options));
 
+    /// <summary>Any JSON number as a double (GetValue&lt;double&gt;() fails on a node made from an
+    /// int), or null for anything else.</summary>
+    public static double? Number(JsonNode? node) =>
+        node is JsonValue v && v.GetValueKind() == JsonValueKind.Number
+            ? double.Parse(v.ToJsonString(Options), System.Globalization.CultureInfo.InvariantCulture) : null;
+
     /// <summary>A JSON body or socket message as an object ({} when it isn't one).</summary>
     public static JsonObject ParseObject(string? text)
     {

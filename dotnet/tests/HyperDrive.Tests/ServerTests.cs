@@ -268,8 +268,7 @@ public class SocketIoTests
         Assert.Single(io.Clients);
         client.AnswerPings = false;
         Assert.Null(await next);
-        Assert.True(SpinWait.SpinUntil(() => !io.Clients.Any(), 2000));
-        Assert.Equal(1, gone);
+        Assert.True(SpinWait.SpinUntil(() => !io.Clients.Any() && gone == 1, 2000));
         await app.StopAsync();
     }
 }
