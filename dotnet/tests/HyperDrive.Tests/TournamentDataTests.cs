@@ -164,8 +164,9 @@ sealed class FakeProvider : TournamentDataProvider
     public override JsonObject GetLastSets(JsonNode? playerID, JsonNode? playerNumber, CancellationToken cancel = default) =>
         Answer("last sets", () => new JsonObject { ["playerNumber"] = playerNumber?.DeepClone(), ["last_sets"] = LastSetsAnswer.DeepClone() }).AsObject();
     public override JsonArray GetCompletedSets(CancellationToken cancel = default) => Answer("completed sets", () => CompletedSetsAnswer.DeepClone()).AsArray();
+    public JsonArray HistorySetsAnswer = [];
     public override JsonObject GetPlayerHistoryStandings(JsonNode? playerID, JsonNode? playerNumber, JsonNode? gameType, CancellationToken cancel = default) =>
-        new() { ["playerNumber"] = playerNumber?.DeepClone(), ["history_sets"] = new JsonArray() };
+        Answer("history sets", () => new JsonObject { ["playerNumber"] = playerNumber?.DeepClone(), ["history_sets"] = HistorySetsAnswer.DeepClone() }).AsObject();
     public override JsonArray GetStandings(int playerNumber, Action<int, int>? progress = null, CancellationToken cancel = default) => [];
 
     // Entrants and mains: mains by player slug, null for a failed request
