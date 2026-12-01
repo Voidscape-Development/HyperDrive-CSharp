@@ -28,7 +28,11 @@ public partial class App : Application
                 platform.ColorValuesChanged += (_, _) => Theme.Apply(this, services.Settings);
             var window = new MainWindow(services);
             desktop.MainWindow = window;
-            window.Opened += async (_, _) => await services.StartAsync();
+            window.Opened += async (_, _) =>
+            {
+                Windows.AppWindows.UiMounted(services, window);
+                await services.StartAsync();
+            };
             desktop.ShutdownRequested += (_, _) => services.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
         base.OnFrameworkInitializationCompleted();

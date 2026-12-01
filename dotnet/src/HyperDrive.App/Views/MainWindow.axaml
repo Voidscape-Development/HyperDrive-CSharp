@@ -32,7 +32,12 @@
             </Button>
             <Button x:Name="MenuButton" Classes="bar">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <theming:Icon Kind="menu" />
+                <Panel>
+                  <theming:Icon Kind="menu" />
+                  <!-- A newer version or newer asset packs (HyperDrive.py's update badge) -->
+                  <Ellipse x:Name="MenuBadge" Width="7" Height="7" Fill="{DynamicResource HdAccent}"
+                           HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-3,0" IsVisible="False" />
+                </Panel>
                 <TextBlock x:Name="MenuButtonText" Text="{app:Tr Menu}" />
               </StackPanel>
             </Button>

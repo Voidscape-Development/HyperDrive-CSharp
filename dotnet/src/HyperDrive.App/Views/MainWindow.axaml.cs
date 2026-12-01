@@ -63,6 +63,7 @@ public partial class MainWindow : Window
         tdm.ActivityFinished += a => Dispatcher.UIThread.Post(() => { _activities.Remove(a); UpdateBar(); });
         tdm.ShowTournamentError += (url, message, retry) => Dispatcher.UIThread.Post(() => _ = Message(Tr.App("Couldn't load the tournament"), $"{url}\n\n{message}"));
         _workspaces.Changed += UpdateBar;
+        AppWindows.State(app).Changed += UpdateBar;
         UpdateBar();
     }
 
@@ -103,7 +104,19 @@ public partial class MainWindow : Window
         var workspace = _workspaces.Current;
         WorkspaceButtonText.Text = workspace == "" ? Tr.App("Workspace") : workspace;
         var hidden = _factory.Panels.Count - DockFactory.ShownPanels(Layout).Count;
+        var state = AppWindows.State(_app);
+        MenuBadge.IsVisible = state.NewVersion is not null || state.AssetUpdatesAvailable;
         PanelsButtonText.Text = hidden > 0 ? $"{Tr.App("Widgets")} ({hidden} {Tr.App("hidden")})" : Tr.App("Widgets");
+    }
+
+    /// <summary>Shows a panel and brings it forward (the guide's hyperdrive://open links).</summary>
+    public void ShowPanel(string id)
+    {
+        if (_factory.Panels.FirstOrDefault(p => p.Id == id) is not { } panel) return;
+        _factory.Show(Layout, panel);
+        _factory.SetActiveDockable(panel);
+        UpdateBar();
+        Activate();
     }
 
     bool AutoPull => _app.Settings.Get("general.completed_sets_auto_pull", false);
@@ -195,8 +208,8 @@ public partial class MainWindow : Window
         var menu = new MenuFlyout();
         menu.Items.Add(Item(Tr.App("Guide"), () => AppWindows.OpenGuide(_app, this)));
         menu.Items.Add(Item(Tr.App("Always on top"), () => Topmost = !Topmost, Topmost));
-        menu.Items.Add(Item(Tr.App("Check for updates"), () => AppWindows.CheckForUpdates(_app, this)));
-        menu.Items.Add(Item(Tr.App("Download assets"), () => AppWindows.OpenAssetDownloader(_app, this)));
+        menu.Items.Add(Item(AppWindows.UpdatesMenuText(_app), () => _ = AppWindows.CheckForUpdates(_app, this)));
+        menu.Items.Add(Item(AppWindows.AssetsMenuText(_app), () => AppWindows.OpenAssetDownloader(_app, this)));
         menu.Items.Add(Item(Tr.App("Player database"), () => AppWindows.OpenPlayerDatabase(_app, this)));
         menu.Items.Add(Item(Tr.App("Seed editor"), () => AppWindows.OpenPlayerDatabase(_app, this, 1)));
         menu.Items.Add(Item(Tr.T("layout_themes", "Layout themes"), () => AppWindows.OpenLayoutThemes(_app, this)));
@@ -279,7 +292,7 @@ public partial class MainWindow : Window
                 _modsActive = !_modsActive;
                 _ = _app.Games.LoadGameAssetsAsync(codename, _modsActive);
             }, _modsActive));
-        menu.Items.Add(Item(Tr.App("Download assets"), () => AppWindows.OpenAssetDownloader(_app, this)));
+        menu.Items.Add(Item(AppWindows.AssetsMenuText(_app), () => AppWindows.OpenAssetDownloader(_app, this)));
         return menu;
     }
 

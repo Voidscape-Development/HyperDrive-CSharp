@@ -23,7 +23,8 @@ public sealed class DownloadJob(string game, string pack, string gameName, strin
     public string Error { get; internal set; } = "";
 
     internal CancellationTokenSource? Cancel;
-    internal bool CancelRequested;
+    /// <summary>Cancel was asked for while it ran: it stops at the next chance.</summary>
+    public bool CancelRequested { get; internal set; }
     internal (long Time, long Done)? Sample;
 
     public bool Active => State is DownloadJobState.Queued or DownloadJobState.Downloading or DownloadJobState.Unpacking;
