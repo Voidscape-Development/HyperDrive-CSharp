@@ -35,7 +35,8 @@ process:
 
 - `IWebActions`: one method per action of `ActionRegistry`, for the HTTP routes and socket.io
   events (`WebServerActions.py`).
-- `IDashboardActions` and `IReporting`: the dashboard and set reporting. The guide is
+- `IDashboardActions` and `IReporting`: the dashboard and set reporting (`WebReporting`, which
+  reads the event's sets from start.gg's site API and reports them with the API token). The guide is
   `HyperDrive.Core.Help.Wiki` (Markdig), shown in the program's language.
 - `IUiDispatcher`: runs the actions marked `Gui` on the UI thread, which will be Avalonia's
   `Dispatcher.UIThread`.

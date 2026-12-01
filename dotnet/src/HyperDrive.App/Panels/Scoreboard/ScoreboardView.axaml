@@ -54,6 +54,13 @@
               <NumericUpDown x:Name="ScoreRight" Grid.Column="1" Minimum="0" Maximum="99" Increment="1" FormatString="0" FontSize="20" FontWeight="Bold" />
             </Grid>
             <sb:GamesTracker x:Name="Tracker" Margin="0,2" />
+            <Button x:Name="GamesButton" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="{app:Tr 'Who won each game of the set and with which characters, and reporting it'}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="list" />
+                <TextBlock Text="{app:Tr Games}" />
+              </StackPanel>
+            </Button>
             <Button x:Name="ResetScoreButton" HorizontalAlignment="Stretch">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <theming:Icon Kind="undo" />

@@ -43,6 +43,10 @@ public sealed class AppServices : IAsyncDisposable
     public WebActions WebActions { get; }
     public DashboardActions DashboardActions { get; }
     public Scoreboards Scoreboards { get; }
+    /// <summary>Reports the scoreboards' sets to start.gg, with the token of Settings > API Keys.</summary>
+    public StartGGReporter Reporter { get; }
+    /// <summary>Reporting sets from the web pages (/report, /report-admin, /report-approval).</summary>
+    public WebReporting Reporting { get; }
 
     // The panels' models: made once, by the first that needs them (their panel or a web action)
     readonly Lazy<Panels.PlayerList> _playerList;
@@ -67,7 +71,8 @@ public sealed class AppServices : IAsyncDisposable
     public HyperDriveServer? Server { get; private set; }
 
     /// <param name="root">The program's folder: assets/, layout/, user_data/, out/...</param>
-    public AppServices(string root, ILoggerFactory? loggers = null)
+    /// <param name="reporter">Makes the start.gg reporter (tests give one that doesn't reach start.gg).</param>
+    public AppServices(string root, ILoggerFactory? loggers = null, Func<SettingsManager, StartGGReporter>? reporter = null)
     {
         Root = Path.GetFullPath(root);
         Loggers = loggers ?? LoggerFactory.Create(b => b.AddSimpleConsole(o => o.SingleLine = true));
@@ -90,6 +95,8 @@ public sealed class AppServices : IAsyncDisposable
             SynchronizationContext.Current, logger: Log);
         Wiki = new Wiki(Root, Log);
         Scoreboards = new Scoreboards(State);
+        Reporter = reporter?.Invoke(Settings) ?? new StartGGReporter(Settings, Http, logger: Log);
+        Reporting = WebReporting.Create(Root, Settings, Tournament, Games, Reporter, Log);
         _playerList = new(() => Panels.PlayerList.Create(this));
         _teamBattle = new(() => Panels.TeamBattle.Create(this));
         _bracket = new(() => Panels.BracketManager.Create(this));
@@ -134,7 +141,7 @@ public sealed class AppServices : IAsyncDisposable
         _ = Games.UiMountedAsync();
         Tournament.UiMounted();
         Server = new HyperDriveServer(new ServerServices(Root, State, Settings, WebActions, DashboardActions,
-            NotMigrated.Create<IReporting>(), Wiki, Ui, Players), url);
+            Reporting, Wiki, Ui, Players), url);
         Players.DbUpdated += () => Server.BroadcastAction("get_playerdb");
         Games.GameLoaded += () => Server.BroadcastAction("get_characters");
         try { await Server.StartAsync(); }
