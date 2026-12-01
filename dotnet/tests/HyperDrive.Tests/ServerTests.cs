@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using HyperDrive.Core;
+using HyperDrive.Core.Players;
 using HyperDrive.Server;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -31,6 +32,7 @@ public sealed class ServerFixture : IAsyncDisposable
     readonly TempDir _dir = new();
     public readonly SettingsManager Settings;
     public readonly StateManager State;
+    public readonly PlayerDb Players;
     public readonly HyperDriveServer Server;
     public readonly IWebActions Actions = DispatchProxy.Create<IWebActions, Recorder>();
     public readonly HttpClient Http;
@@ -41,9 +43,10 @@ public sealed class ServerFixture : IAsyncDisposable
         Settings = new SettingsManager(Path.Combine(_dir.Path, "user_data", "settings.json"));
         Settings.Load();
         State = new StateManager(_dir.Path, Settings) { SaveDebounce = TimeSpan.Zero };
+        Players = new PlayerDb(_dir.Path, Settings);
         Server = new HyperDriveServer(new ServerServices(_dir.Path, State, Settings, Actions,
             NotMigrated.Create<IDashboardActions>(), NotMigrated.Create<IReporting>(), NotMigrated.Create<IWiki>(),
-            new InlineDispatcher()), "http://127.0.0.1:0");
+            new InlineDispatcher(), Players), "http://127.0.0.1:0");
         Http = new HttpClient();
     }
 

@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperDrive.Core;
+using HyperDrive.Core.Players;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -25,9 +26,10 @@ public interface IWiki
 }
 
 /// <summary>What the web server serves and runs: the program's folder (with layout/, assets/,
-/// stage_strike_app/build/, user_data/ and out/), its state and settings, and the program's actions.</summary>
+/// stage_strike_app/build/, user_data/ and out/), its state and settings, the program's actions and
+/// the player database (edited at /admin).</summary>
 public sealed record ServerServices(string Root, StateManager State, SettingsManager Settings, IWebActions Actions,
-    IDashboardActions Dashboard, IReporting Reporting, IWiki Wiki, IUiDispatcher Ui);
+    IDashboardActions Dashboard, IReporting Reporting, IWiki Wiki, IUiDispatcher Ui, PlayerDb Players);
 
 /// <summary>
 /// HyperDrive's web server (WebServer.py), on Kestrel: the program state over socket.io, the
@@ -278,10 +280,7 @@ public sealed class HyperDriveServer : IAsyncDisposable
         App.MapGet("/wiki/{page}", (string page) =>
             _s.Wiki.Page(page) is { } content ? Html(content) : Html(_s.Wiki.SearchPage(page.Replace('-', ' ')), 404));
 
-        // The player database editor (sqladmin in Python) isn't migrated yet
-        IResult Admin() => Html("The player database editor isn't available in the C# server yet", 501);
-        App.MapGet("/admin", Admin).ExcludeFromDescription();
-        App.MapMethods("/admin/{**path}", ["GET", "POST"], Admin).ExcludeFromDescription();
+        PlayerAdmin.Map(App, _s.Players);
     }
 
     static IResult Html(string html, int status = 200) => Results.Content(html, "text/html; charset=utf-8", statusCode: status);

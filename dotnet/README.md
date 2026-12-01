@@ -27,9 +27,12 @@ process:
 - `IDashboardActions`, `IReporting` and `IWiki`: the dashboard, set reporting and the guide.
 - `IUiDispatcher`: runs the actions marked `Gui` on the UI thread, which will be Avalonia's
   `Dispatcher.UIThread`.
+- `PlayerDb`: the local player database (`user_data/players.db`), which `/admin` edits with
+  plain server-rendered pages (sqladmin in Python). The program connects its `DbUpdated` to
+  `BroadcastAction("get_playerdb")`.
 
 Until those parts are migrated, `NotMigrated.Create<T>()` stands in for them and every call
-answers `501 NOT_MIGRATED`. The player database editor (`/admin`) answers 501 too.
+answers `501 NOT_MIGRATED`.
 
 To push to clients from the program, `HyperDriveServer` has `SendProgramState`, `BroadcastAction`
 (for example `"get_characters"` once the game changes) and `BroadcastDisplayState`.
