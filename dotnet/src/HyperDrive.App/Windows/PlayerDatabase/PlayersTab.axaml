@@ -1,0 +1,99 @@
+<!-- The players of the player database: the list and the form of the one edited (PlayerDBWindow.py's PlayersTab) -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App" xmlns:theming="using:HyperDrive.App.Theming"
+             xmlns:controls="using:HyperDrive.App.Controls"
+             x:Class="HyperDrive.App.Windows.PlayerDatabase.PlayersTab">
+  <Grid ColumnDefinitions="*,4,*" Margin="12">
+    <!-- Player list -->
+    <DockPanel>
+      <TextBox x:Name="Search" DockPanel.Dock="Top" Margin="0,0,0,8" PlaceholderText="{app:Tr 'Search players...'}" />
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button x:Name="ImportButton" Content="{app:Tr 'Import JSON'}" ToolTip.Tip="{app:Tr 'Add the players of a local_players.json file'}" />
+          <Button x:Name="ExportButton" ToolTip.Tip="{app:Tr 'Save the players to a local_players.json file'}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="export" />
+              <TextBlock Text="{app:Tr 'Export JSON'}" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="NewButton">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="add_user" />
+              <TextBlock Text="{app:Tr 'New player'}" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="DeleteButton">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="cancel" />
+              <TextBlock Text="{app:Tr Delete}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <TextBlock x:Name="CountLabel" VerticalAlignment="Center" />
+      </DockPanel>
+      <Border BorderBrush="{DynamicResource HdBorder}" BorderThickness="1" CornerRadius="4">
+        <DockPanel>
+          <Grid x:Name="Header" DockPanel.Dock="Top" Margin="12,6" />
+          <ListBox x:Name="Table" SelectionMode="Multiple" Background="Transparent" />
+        </DockPanel>
+      </Border>
+    </DockPanel>
+
+    <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
+
+    <!-- Player form -->
+    <DockPanel Grid.Column="2" Margin="12,0,0,0">
+      <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
+        <TextBlock x:Name="ErrorLabel" Foreground="#f44336" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+          <Button x:Name="RevertButton">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="undo" />
+              <TextBlock Text="{app:Tr Revert}" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="SaveButton" Classes="accent" IsDefault="True">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="save" />
+              <TextBlock Text="{app:Tr Save}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="8" Margin="0,0,12,0">
+          <TextBlock x:Name="FormTitle" FontSize="17" FontWeight="Bold" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+            <TextBlock Text="{app:Tr Sponsor}" VerticalAlignment="Center" />
+            <TextBox x:Name="Prefix" Grid.Column="1" />
+            <TextBlock Grid.Row="1" Text="{app:Tr Tag}" VerticalAlignment="Center" />
+            <TextBox x:Name="GamerTag" Grid.Row="1" Grid.Column="1" />
+            <TextBlock Grid.Row="2" Text="{app:Tr 'Real Name'}" VerticalAlignment="Center" />
+            <TextBox x:Name="RealName" Grid.Row="2" Grid.Column="1" />
+            <TextBlock Grid.Row="3" Text="{app:Tr Pronouns}" VerticalAlignment="Center" />
+            <AutoCompleteBox x:Name="Pronoun" Grid.Row="3" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" />
+            <theming:Icon Grid.Row="4" Kind="socials/twitter" HorizontalAlignment="Left" ToolTip.Tip="Twitter" />
+            <DockPanel Grid.Row="4" Grid.Column="1">
+              <controls:SocialsButton x:Name="Socials" DockPanel.Dock="Right" Margin="4,0,0,0" />
+              <TextBox x:Name="Twitter" />
+            </DockPanel>
+            <TextBlock Grid.Row="5" Text="{app:Tr Country}" VerticalAlignment="Center" />
+            <ComboBox x:Name="Country" Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch" IsTextSearchEnabled="True" MaxDropDownHeight="360" />
+            <TextBlock Grid.Row="6" Text="{app:Tr State}" VerticalAlignment="Center" />
+            <ComboBox x:Name="State" Grid.Row="6" Grid.Column="1" HorizontalAlignment="Stretch" IsTextSearchEnabled="True" MaxDropDownHeight="360" />
+            <TextBlock Grid.Row="7" Text="{app:Tr 'Custom text'}" VerticalAlignment="Top" Margin="0,6,0,0" />
+            <TextBox x:Name="CustomText" Grid.Row="7" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap" Height="70" />
+          </Grid>
+          <TextBlock x:Name="MainsLabel" Classes="cardTitle" Margin="0,8,0,0" />
+          <StackPanel x:Name="Mains" Spacing="4" />
+          <Button x:Name="AddMainButton" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="add_user" />
+              <TextBlock Text="{app:Tr 'Add character'}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</UserControl>

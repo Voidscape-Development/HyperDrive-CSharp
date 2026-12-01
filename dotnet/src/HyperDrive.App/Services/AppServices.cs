@@ -29,6 +29,8 @@ public sealed class AppServices : IAsyncDisposable
     public Countries Countries { get; }
     public Translations Translations { get; }
     public PlayerDb Players { get; }
+    /// <summary>The seeds set by hand in the seed editor (SeedManager.py).</summary>
+    public SeedManager Seeds { get; }
     public HttpClient Http { get; } = new() { Timeout = TimeSpan.FromSeconds(30) };
     public GameAssetManager Games { get; }
     public MediaHelper Media { get; }
@@ -78,6 +80,7 @@ public sealed class AppServices : IAsyncDisposable
         Countries = new Countries(Root, Locale, Log);
         Translations = new Translations(Root, Locale, Log);
         Players = new PlayerDb(Root, Settings, Log);
+        Seeds = new SeedManager(Root, Players, Log);
         Games = new GameAssetManager(Root, State, Locale, Http, Log);
         Media = new MediaHelper(Root, Log);
         Sponsors = new SponsorHelper(Media, State);
@@ -89,6 +92,8 @@ public sealed class AppServices : IAsyncDisposable
         Tournament = new TournamentDataManager(Context, Settings, State, Games, Translations,
             SynchronizationContext.Current, logger: Log);
         Wiki = new Wiki(Root, Log);
+        // Seeds set by hand are for one event
+        Tournament.TournamentChanged += () => Seeds.EventLoaded(Tournament.Provider is not null ? Settings.Get("TOURNAMENT_URL", "") : null);
         Scoreboards = new Scoreboards(State);
         _playerList = new(() => Panels.PlayerList.Create(this));
         _teamBattle = new(() => Panels.TeamBattle.Create(this));
@@ -123,6 +128,7 @@ public sealed class AppServices : IAsyncDisposable
         Translations.Load();
         Tr.Source = Translations;
         Players.LoadDB();
+        Seeds.Load();
         Pronouns.Load();
         _ = Task.Run(BadWords.Load);
         Wiki.Load(Locale.ProgramLocale);
