@@ -91,10 +91,10 @@ public static class BracketFocus
                 result["player"] = Int(r["player"]);
                 break;
             case ModeFollow:
-                result["scoreboard"] = Math.Max(1, BracketMatch.Truthy(r["scoreboard"]) ? Int(r["scoreboard"]) ?? 1 : 1);
+                result["scoreboard"] = Math.Max(1, Json.Truthy(r["scoreboard"]) ? Int(r["scoreboard"]) ?? 1 : 1);
                 break;
             case ModeTour:
-                var interval = BracketMatch.Truthy(r["interval"]) ? Int(r["interval"]) ?? DefaultInterval : DefaultInterval;
+                var interval = Json.Truthy(r["interval"]) ? Int(r["interval"]) ?? DefaultInterval : DefaultInterval;
                 result["interval"] = Math.Clamp(interval, MinInterval, MaxInterval);
                 break;
         }
@@ -184,12 +184,12 @@ public static class BracketFocus
         var t = Obj(team);
         var names = new HashSet<string>();
         foreach (var key in new[] { "teamName", "mergedTeamName" })
-            if (BracketMatch.Truthy(t[key])) names.Add(Normalize(t[key]));
+            if (Json.Truthy(t[key])) names.Add(Normalize(t[key]));
         var players = Obj(t["player"]).Select(p => p.Value).OfType<JsonObject>().ToList();
         foreach (var p in players)
             foreach (var key in new[] { "name", "mergedName" })
-                if (BracketMatch.Truthy(p[key])) names.Add(Normalize(p[key]));
-        var together = players.Where(p => BracketMatch.Truthy(p["name"])).Select(p => Json.PyText(p["name"])).ToList();
+                if (Json.Truthy(p[key])) names.Add(Normalize(p[key]));
+        var together = players.Where(p => Json.Truthy(p["name"])).Select(p => Json.PyText(p["name"])).ToList();
         if (together.Count > 0) names.Add(Normalize(string.Join(" / ", together)));
         names.Remove("");
         return names;
@@ -222,10 +222,10 @@ public static class BracketFocus
         {
             var set = Obj(sets[id]);
             var players = Arr(set["players"]).ToList();
-            if (players.Count < 2 || !players.All(p => BracketMatch.Truthy(Obj(p)["id"]))) continue;
+            if (players.Count < 2 || !players.All(p => Json.Truthy(Obj(p)["id"]))) continue;
             var (a, b) = (Normalize(players[0]!["name"]), Normalize(players[1]!["name"]));
             if ((names1.Contains(a) && names2.Contains(b)) || (names2.Contains(a) && names1.Contains(b)))
-                found.Add((BracketMatch.Truthy(set["completed"]), id));
+                found.Add((Json.Truthy(set["completed"]), id));
         }
         if (found.Count == 0) return null;
         // An unfinished set first; of finished ones (e.g. a grand final and its reset), the last

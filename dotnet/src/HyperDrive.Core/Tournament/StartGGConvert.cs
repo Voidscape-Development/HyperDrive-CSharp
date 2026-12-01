@@ -19,22 +19,7 @@ internal static partial class J
     public static string Py(JsonNode? node) => Json.PyText(node);
 
     /// <summary>a or b, as Python's: a if it's truthy.</summary>
-    public static JsonNode? Or(JsonNode? a, JsonNode? b) => Truthy(a) ? a!.DeepClone() : b;
-
-    public static bool Truthy(JsonNode? node) => node switch
-    {
-        null => false,
-        JsonObject o => o.Count > 0,
-        JsonArray a => a.Count > 0,
-        JsonValue v => v.GetValueKind() switch
-        {
-            JsonValueKind.False or JsonValueKind.Null => false,
-            JsonValueKind.String => v.GetValue<string>() != "",
-            JsonValueKind.Number => Json.Number(v) != 0,
-            _ => true,
-        },
-        _ => true,
-    };
+    public static JsonNode? Or(JsonNode? a, JsonNode? b) => Json.Truthy(a) ? a!.DeepClone() : b;
 
     /// <summary>An id as start.gg sends it, a number or a text of one.</summary>
     public static long? Id(JsonNode? node) => Json.Number(node) is { } n ? (long)n
@@ -103,7 +88,7 @@ public static class StartGGConvert
 
     /// <summary>URL of the first image of that type ("profile", "banner"), or "".</summary>
     public static string ImageUrl(JsonNode? images, string imageType) =>
-        J.List(images).OfType<JsonObject>().Where(i => J.Str(i["type"]) == imageType && J.Truthy(i["url"]))
+        J.List(images).OfType<JsonObject>().Where(i => J.Str(i["type"]) == imageType && Json.Truthy(i["url"]))
             .Select(i => J.Py(i["url"])).FirstOrDefault() ?? "";
 
     static readonly Dictionary<string, string> RoundMapping = new()
@@ -169,7 +154,7 @@ public static class StartGGConvert
     {
         var entities = J.Dict(J.Dict(respTasks)["entities"]);
         var sets = J.Dict(entities["sets"]);
-        var tasks = J.List(entities["setTask"]).Select(J.Dict).Select(t => (Action: J.Str(t["action"]), Active: J.Truthy(t["active"]),
+        var tasks = J.List(entities["setTask"]).Select(J.Dict).Select(t => (Action: J.Str(t["action"]), Active: Json.Truthy(t["active"]),
             Metadata: J.Dict(t["metadata"]))).Reverse().ToList();
         var entrant1Id = J.Py(sets["entrant1Id"]);
         var entrant2Id = J.Py(sets["entrant2Id"]);
@@ -240,17 +225,17 @@ public static class StartGGConvert
 
             // Stages previously won in
             stageWins = [[], []];
-            if (J.Truthy(b["stageWins"]))
+            if (Json.Truthy(b["stageWins"]))
                 foreach (var (entrantId, stageCodes) in J.Dict(b["stageWins"]))
                 {
                     var stages = J.List(stageCodes).Select(c => StageCodename(games, c)).Where(c => c is not null).ToList();
                     if (entrantId == entrant1Id) stageWins[0] = stages;
                     if (entrantId == entrant2Id) stageWins[1] = stages;
                 }
-            if (J.Truthy(b["useMDSR"])) mdsr = true;
-            if (J.Truthy(b["useDSR"])) dsr = true;
+            if (Json.Truthy(b["useMDSR"])) mdsr = true;
+            if (Json.Truthy(b["useDSR"])) dsr = true;
 
-            if (J.Truthy(b["strikeList"]))
+            if (Json.Truthy(b["strikeList"]))
             {
                 foreach (var (stageCode, entrant) in b["strikeList"] as JsonObject ?? throw new InvalidOperationException("strikeList isn't an object"))
                     if (StageCodename(games, stageCode) is { } codename)
@@ -268,7 +253,7 @@ public static class StartGGConvert
             }
 
             if (latestWinner is not (null or 0)) currPlayer = latestWinnerText == entrant1Id ? 1 : 0;
-            else if (J.Truthy(b["turn"]))
+            else if (Json.Truthy(b["turn"]))
                 foreach (var (entrant, value) in J.Dict(b["turn"]))
                 {
                     var isTrue = value?.GetValueKind() == JsonValueKind.True || Json.Number(value) == 1;
@@ -322,7 +307,7 @@ public static class StartGGConvert
                         entrants[i] = [new JsonObject { ["mains"] = new JsonArray(character.Key, 0) }];
 
         bool team1losers = false, team2losers = false;
-        if (J.Truthy(sets["isGF"]))
+        if (Json.Truthy(sets["isGF"]))
         {
             team1losers = (J.Str(sets["fullRoundText"]) ?? "").Contains("Reset");
             team2losers = true;
@@ -412,9 +397,9 @@ public static class StartGGConvert
     public static string ProgressionName(JsonNode? set)
     {
         var group = J.Dict(J.Get(set, "winnerProgressionSeed.phaseGroup"));
-        var name = J.Truthy(J.Get(group, "phase.name")) ? J.Py(J.Get(group, "phase.name")) : "";
-        if (name != "" && (J.Truthy(J.Get(group, "phase.groupCount")) ? Json.Number(J.Get(group, "phase.groupCount")) ?? 1 : 1) > 1
-            && J.Truthy(group["displayIdentifier"]))
+        var name = Json.Truthy(J.Get(group, "phase.name")) ? J.Py(J.Get(group, "phase.name")) : "";
+        if (name != "" && (Json.Truthy(J.Get(group, "phase.groupCount")) ? Json.Number(J.Get(group, "phase.groupCount")) ?? 1 : 1) > 1
+            && Json.Truthy(group["displayIdentifier"]))
             name += $" - {J.Py(group["displayIdentifier"])}";
         return name;
     }
@@ -448,7 +433,7 @@ public static class StartGGConvert
             playerData["gamerTag"] = J.C(player["gamerTag"]);
             playerData["name"] = J.C(player["name"]);
             // Main character
-            var sets = J.Truthy(setData) ? J.List(setData) : J.List(J.Get(player, "sets.nodes"));
+            var sets = Json.Truthy(setData) ? J.List(setData) : J.List(J.Get(player, "sets.nodes"));
             var playerId = player["id"];
             var selections = new List<JsonNode?>();
             foreach (var set in sets)
@@ -458,28 +443,28 @@ public static class StartGGConvert
                         var participants = J.List(J.Get(selection, "entrant.participants")).ToList();
                         if (participants.Count == 0) continue;
                         var participantId = J.Get(participants[0], "player.id");
-                        if (J.Truthy(participantId) && J.Eq(participantId, playerId)) selections.Add(selection["selectionValue"]);
+                        if (Json.Truthy(participantId) && J.Eq(participantId, playerId)) selections.Add(selection["selectionValue"]);
                     }
             var mains = J.MostCommon(selections);
             if (mains.Count > 0) playerData["startggMains"] = J.Array(mains.Select(m => (JsonNode?)new JsonArray(J.C(m.Value), m.Count)));
         }
 
-        if (J.Truthy(user) && user is JsonObject u)
+        if (Json.Truthy(user) && user is JsonObject u)
         {
             playerData["id"] = new JsonArray(J.C(player["id"]), J.C(u["id"]));
-            if (J.Truthy(u["slug"])) playerData["startgg_user_slug"] = J.C(u["slug"]);
+            if (Json.Truthy(u["slug"])) playerData["startgg_user_slug"] = J.C(u["slug"]);
             ParseUserSocials(u, playerData);
-            if (J.Truthy(u["genderPronoun"])) playerData["pronoun"] = J.C(u["genderPronoun"]);
+            if (Json.Truthy(u["genderPronoun"])) playerData["pronoun"] = J.C(u["genderPronoun"]);
             if (J.List(u["images"]).FirstOrDefault() is { } image) playerData["avatar"] = J.C(J.Dict(image)["url"]);
-            if (J.Truthy(u["location"]) && u["location"] is JsonObject location)
+            if (Json.Truthy(u["location"]) && u["location"] is JsonObject location)
             {
-                if (J.Truthy(location["country"]) && CountryCode(countries, J.Py(location["country"])) is { } code)
+                if (Json.Truthy(location["country"]) && CountryCode(countries, J.Py(location["country"])) is { } code)
                     playerData["country_code"] = code;
-                if (J.Truthy(location["state"])) playerData["state_code"] = J.C(location["state"]);
-                else if (J.Truthy(location["city"]) && countries.FindState((string?)playerData["country_code"] ?? "", J.Py(location["city"])) is { Length: > 0 } state)
+                if (Json.Truthy(location["state"])) playerData["state_code"] = J.C(location["state"]);
+                else if (Json.Truthy(location["city"]) && countries.FindState((string?)playerData["country_code"] ?? "", J.Py(location["city"])) is { Length: > 0 } state)
                     playerData["state_code"] = state;
             }
-            if (J.Truthy(playerData["startggMains"]))
+            if (Json.Truthy(playerData["startggMains"]))
             {
                 if (games.SelectedGame.Count > 0)
                 {
@@ -508,17 +493,17 @@ public static class StartGGConvert
         var socials = Socials.FromStartGG(user["authorizations"]);
         if (socials.Count == 0) return;
         playerData["socials"] = socials;
-        if (J.Truthy(socials["twitter"])) playerData["twitter"] = J.C(socials["twitter"]);
+        if (Json.Truthy(socials["twitter"])) playerData["twitter"] = J.C(socials["twitter"]);
     }
 
     /// <summary>(country code, state code) of a start.gg user location, the state found from the
     /// city when it isn't given.</summary>
     public static (string? Country, string? State) LocationCodes(JsonNode? location, Countries countries)
     {
-        if (!J.Truthy(location) || location is not JsonObject l) return (null, null);
-        var country = J.Truthy(l["country"]) ? CountryCode(countries, J.Py(l["country"])) : null;
-        var state = J.Truthy(l["state"]) ? J.Py(l["state"]) : null;
-        if (state is null && J.Truthy(l["city"])) state = countries.FindState(country ?? "", J.Py(l["city"]));
+        if (!Json.Truthy(location) || location is not JsonObject l) return (null, null);
+        var country = Json.Truthy(l["country"]) ? CountryCode(countries, J.Py(l["country"])) : null;
+        var state = Json.Truthy(l["state"]) ? J.Py(l["state"]) : null;
+        if (state is null && Json.Truthy(l["city"])) state = countries.FindState(country ?? "", J.Py(l["city"]));
         return (country, string.IsNullOrEmpty(state) ? null : state);
     }
 }

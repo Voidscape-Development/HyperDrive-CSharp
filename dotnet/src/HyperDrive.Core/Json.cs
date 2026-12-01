@@ -30,6 +30,22 @@ public static class Json
         node is JsonValue v && v.GetValueKind() == JsonValueKind.Number
             ? double.Parse(v.ToJsonString(Options), System.Globalization.CultureInfo.InvariantCulture) : null;
 
+    /// <summary>Python's bool() of a JSON value: false for null, false, 0, "", {} and [].</summary>
+    public static bool Truthy(JsonNode? node) => node switch
+    {
+        null => false,
+        JsonObject o => o.Count > 0,
+        JsonArray a => a.Count > 0,
+        JsonValue v => v.GetValueKind() switch
+        {
+            JsonValueKind.False or JsonValueKind.Null => false,
+            JsonValueKind.String => v.GetValue<string>() != "",
+            JsonValueKind.Number => Number(v) != 0,
+            _ => true,
+        },
+        _ => true,
+    };
+
     /// <summary>A JSON body or socket message as an object ({} when it isn't one).</summary>
     public static JsonObject ParseObject(string? text)
     {

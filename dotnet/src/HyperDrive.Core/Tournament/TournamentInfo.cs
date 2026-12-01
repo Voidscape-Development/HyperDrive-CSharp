@@ -167,7 +167,7 @@ public sealed class TournamentInfo
     }
 
     // str(value or "")
-    static string Text(JsonNode? value) => J.Truthy(value) ? Json.PyText(value) : "";
+    static string Text(JsonNode? value) => Json.Truthy(value) ? Json.PyText(value) : "";
 
     // =====================================================
     // CHANGES SINCE THE LAST LOAD
@@ -178,7 +178,7 @@ public sealed class TournamentInfo
     }
 
     public bool BannerRemoved => Loaded.TryGetValue("banner", out var banner) && banner is string { Length: > 0 }
-        && !J.Truthy(_state.Get("tournamentInfo.banner"));
+        && !Json.Truthy(_state.Get("tournamentInfo.banner"));
 
     public int EditedCount
     {
@@ -289,7 +289,7 @@ public sealed class TournamentInfo
     public void Load(JsonObject data)
     {
         _log.LogInformation("Tournament Data: {Data}", data.ToJsonString());
-        if (!J.Truthy(data["initial_load"]))
+        if (!Json.Truthy(data["initial_load"]))
         {
             foreach (var key in TextFields) SetText(key, "");
             foreach (var key in NumberFields.Keys) SetNumber(key, 0);
@@ -323,7 +323,7 @@ public sealed class TournamentInfo
                     if (DateValues.Contains(key) && value is not null && !(value is JsonValue v && v.TryGetValue(out string? s) && s == ""))
                         info = FromTimestamp(value).ToString("MM/dd/yy", CultureInfo.InvariantCulture);
                     Send(key, info);
-                    if (key == "banner") loaded[key] = J.Truthy(info) ? Json.PyText(info) : "";
+                    if (key == "banner") loaded[key] = Json.Truthy(info) ? Json.PyText(info) : "";
                 }
             }
             catch (Exception e)

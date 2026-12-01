@@ -65,22 +65,7 @@ public static class Rulesets
     };
 
     static int Int(JsonNode? node) => Json.Number(node) is { } n && !double.IsNaN(n) ? (int)n : 0;
-    static bool Bool(JsonNode? node) => Truthy(node);
-
-    /// <summary>Python's bool() of a JSON value.</summary>
-    public static bool Truthy(JsonNode? node) => node switch
-    {
-        null => false,
-        JsonObject o => o.Count > 0,
-        JsonArray a => a.Count > 0,
-        _ => node.GetValueKind() switch
-        {
-            JsonValueKind.False or JsonValueKind.Null => false,
-            JsonValueKind.String => node.GetValue<string>() != "",
-            JsonValueKind.Number => Json.Number(node) != 0,
-            _ => true,
-        },
-    };
+    static bool Bool(JsonNode? node) => Json.Truthy(node);
 
     static Dictionary<string, int> BanMap(JsonNode? node) => (node as JsonObject ?? [])
         .Where(p => Json.Number(p.Value) is not null).ToDictionary(p => p.Key, p => Int(p.Value));

@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.Media;
 using HyperDrive.App.Panels.Scoreboard;
 using HyperDrive.App.Services;

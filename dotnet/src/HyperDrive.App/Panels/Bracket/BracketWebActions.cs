@@ -143,7 +143,7 @@ public sealed partial class DashboardActions
             channel.SetPhase(body["phase"]);
         }
         if (body.ContainsKey("limit")) channel.SetLimit(SeedPerformance.ToInt(body["limit"]) is > 0 and var limit ? limit : null);
-        if (body.ContainsKey("projected")) channel.SetProjected(Py.Truthy(body["projected"]));
+        if (body.ContainsKey("projected")) channel.SetProjected(Json.Truthy(body["projected"]));
         return "OK";
     });
 
@@ -151,7 +151,7 @@ public sealed partial class DashboardActions
 
     public override object? BracketAutoUpdate(JsonNode? enabled) => OnUi(() =>
     {
-        Bracket.SetAutoUpdate(Py.Truthy(enabled));
+        Bracket.SetAutoUpdate(Json.Truthy(enabled));
         return "OK";
     });
 

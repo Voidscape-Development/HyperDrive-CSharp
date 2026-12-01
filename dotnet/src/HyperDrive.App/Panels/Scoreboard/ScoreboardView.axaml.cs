@@ -3,7 +3,6 @@ using System.Net.Sockets;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -12,6 +11,7 @@ using HyperDrive.App.Services;
 using HyperDrive.Core.Helpers;
 using HyperDrive.Core.Reporting;
 using HyperDrive.Core.Tournament;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels.Scoreboard;
 
@@ -323,8 +323,8 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
     {
         if (_removed) return;
         var defaults = _app.State.Get("game.defaults");
-        var players = Py.Truthy(defaults) ? Py.Int(defaults?["players_per_team"]) ?? 1 : 1;
-        _defaultCharacters = Py.Truthy(defaults) ? Py.Int(defaults?["characters_per_player"]) ?? 1 : 1;
+        var players = Json.Truthy(defaults) ? Py.Int(defaults?["players_per_team"]) ?? 1 : 1;
+        _defaultCharacters = Json.Truthy(defaults) ? Py.Int(defaults?["characters_per_player"]) ?? 1 : 1;
         // Players now and characters on the next pass, so loading a game doesn't hold the window
         // for both at once. Each in a save block, so the cards' fields are exported once
         using (_app.State.SaveBlock()) SetPlayerCount(players);
@@ -718,7 +718,7 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
     {
         LastSetSelected = null;
         LastStationSelected = station.DeepClone().AsObject();
-        _waitForNextSet = Py.Truthy(station["wait_for_next"]);
+        _waitForNextSet = Json.Truthy(station["wait_for_next"]);
         TrackedSet = null;
         ClearNextSet();
         // The queue of what was tracked before isn't this one's
@@ -735,7 +735,7 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
     /// keeps the countdown.</summary>
     bool WaitToSwitch(JsonObject data)
     {
-        if (Py.Str(data["auto_update"]) is not (SetInfo.ModeStream or SetInfo.ModeStation) || Py.Truthy(data["load_now"])
+        if (Py.Str(data["auto_update"]) is not (SetInfo.ModeStream or SetInfo.ModeStation) || Json.Truthy(data["load_now"])
             || data["id"] is null || Py.Same(data["id"], LastSetSelected))
         {
             // Picked by hand, the countdown is over, nothing came up, or the set on the scoreboard is back on top
@@ -825,7 +825,7 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
         // A set picked in the set list says whether to keep it updated; otherwise the setting decides
         bool autoUpdate;
         if (data["keep_updated"] is null) autoUpdate = !_app.Settings.Get("general.disable_autoupdate", false);
-        else if (!Py.Truthy(data["keep_updated"]))
+        else if (!Json.Truthy(data["keep_updated"]))
         {
             autoUpdate = false;
             // Or the previous set's updates would go on
@@ -875,7 +875,7 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
     /// hand from the web) says they're in on-screen order.</summary>
     public void ChangeSetData(JsonObject data)
     {
-        var asDisplayed = Py.Truthy(data["as_displayed"]);
+        var asDisplayed = Json.Truthy(data["as_displayed"]);
         var reverse = TeamsSwapped && !asDisplayed;
         using var block = _app.State.SaveBlock();
 
@@ -883,9 +883,9 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
         _app.State.Set($"{Key}.num_groups", data["groupCount"]?.DeepClone());
         _app.State.Set($"{Key}.round", data["round"]?.DeepClone());
 
-        if (Py.Truthy(data["round_name"])) SetPhaseOrMatch("match", Py.Str(data["round_name"]));
+        if (Json.Truthy(data["round_name"])) SetPhaseOrMatch("match", Py.Str(data["round_name"]));
 
-        if (Py.Truthy(data["tournament_phase"]))
+        if (Json.Truthy(data["tournament_phase"]))
         {
             var phase = Py.Str(data["tournament_phase"]);
             var division = Py.Int(data["roundDivision"]) ?? 0;
@@ -900,16 +900,16 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
         }
 
         NumericUpDown[] scores = reverse ? [ScoreRight, ScoreLeft] : [ScoreLeft, ScoreRight];
-        if (Py.Truthy(data["reset_score"]))
+        if (Json.Truthy(data["reset_score"]))
             foreach (var score in scores) score.Value = 0;
         // The setting only turns off automatic updates, not scores set by hand
         if (asDisplayed || !_app.Settings.Get("general.disable_scoreupdate", false))
             for (var t = 0; t < 2; t++)
                 if (Py.Int(data[$"team{t + 1}score"]) is { } value) scores[t].Value = Math.Clamp(value, 0, 99);
 
-        if (Py.Truthy(data["bestOf"])) SetBestOf(Py.Int(data["bestOf"]) ?? 0);
+        if (Json.Truthy(data["bestOf"])) SetBestOf(Py.Int(data["bestOf"]) ?? 0);
         // start.gg has no best-of for offline events yet: only when the set first loads, so one changed by hand stays
-        else if (Py.Truthy(data["overwrite"]) && UsesDefaultBestOf()) SetBestOf(_app.Settings.Get("general.startgg_default_best_of", 0));
+        else if (Json.Truthy(data["overwrite"]) && UsesDefaultBestOf()) SetBestOf(_app.Settings.Get("general.startgg_default_best_of", 0));
 
         int[] losersTeams = reverse ? [2, 1] : [1, 2];
         for (var t = 0; t < 2; t++)
@@ -927,35 +927,35 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
                 for (var p = 0; p < Math.Min(team.Count, teams[t].Count); p++)
                 {
                     if (team[p] is not JsonObject player) continue;
-                    if (Py.Truthy(data["overwrite"])) teams[t][p].SetData(player, false, true, Py.Bool(data["no_mains"]) == true);
-                    if (Py.Truthy(data["has_selection_data"]) && Py.Bool(data["no_mains"]) != true)
+                    if (Json.Truthy(data["overwrite"])) teams[t][p].SetData(player, false, true, Py.Bool(data["no_mains"]) == true);
+                    if (Json.Truthy(data["has_selection_data"]) && Py.Bool(data["no_mains"]) != true)
                         teams[t][p].SetData(new JsonObject { ["mains"] = player["mains"]?.DeepClone() }, true, false);
                 }
             }
         }
         else
         {
-            if (!Py.Truthy(data["team"]) || !Py.Truthy(data["player"])) return;
+            if (!Json.Truthy(data["team"]) || !Json.Truthy(data["player"])) return;
             var (team, player) = ((Py.Int(data["team"]) ?? 0) - 1, (Py.Int(data["player"]) ?? 0) - 1);
             List<PlayerCard>[] teams = [Team1, Team2];
             if (team < 0 || team >= 2 || player < 0 || player >= teams[team].Count) return;
             if (data["data"] is not JsonObject playerData) return;
             teams[team][player].SetData(playerData, false, false);
-            if (Py.Truthy(playerData["savePlayerToDb"])) teams[team][player].SavePlayerToDb();
+            if (Json.Truthy(playerData["savePlayerToDb"])) teams[team][player].SavePlayerToDb();
         }
 
-        if (Py.Truthy(data["stage_strike"]))
+        if (Json.Truthy(data["stage_strike"]))
         {
             _app.State.Set($"{Key}.stage_strike", data["stage_strike"]!.DeepClone());
             _app.State.Set($"{Key}.ruleset", data["ruleset"]?.DeepClone());
             if (Number == 1) _app.State.Set("score.ruleset", data["ruleset"]?.DeepClone());
         }
-        if (Py.Truthy(data["bracket_type"]))
+        if (Json.Truthy(data["bracket_type"]))
         {
             _app.State.Set("score.bracket_type", data["bracket_type"]!.DeepClone());
             Stats.GetSetUpsetFactor();
         }
-        if (Py.Truthy(data["top_n"])) _app.State.Set($"{Key}.top_n", data["top_n"]!.DeepClone());
+        if (Json.Truthy(data["top_n"])) _app.State.Set($"{Key}.top_n", data["top_n"]!.DeepClone());
     }
 
     /// <summary>Whether sets that load without a best-of get the setting's.</summary>
@@ -1090,22 +1090,22 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
     {
         if (team is not (0 or 1)) return;
         if (data["name"] is { } name) SetTeamName(team + 1, Py.Str(name));
-        if (data["losers"] is { } losers) SetLosers(team + 1, Py.Truthy(losers));
-        if (Py.Truthy(data["color"])) CommandTeamColor(team, data["color"]);
+        if (data["losers"] is { } losers) SetLosers(team + 1, Json.Truthy(losers));
+        if (Json.Truthy(data["color"])) CommandTeamColor(team, data["color"]);
     }
 
     /// <summary>A team's (0 or 1) color: "#rrggbb", or the number of one of the game's colors (from
     /// 1), whose opponent's color with forceOpponent.</summary>
     public void CommandTeamColor(int team, JsonNode? color, bool forceOpponent = false)
     {
-        if (!Py.Truthy(color)) return;
+        if (!Json.Truthy(color)) return;
         string? value = null;
         if (color is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.String) value = v.GetValue<string>();
         else if (Py.Int(color) is int index && index > 0 && index <= _app.Games.ColorItems.Count)
         {
             var item = _app.Games.ColorItems[index - 1].Data;
             var hex = forceOpponent ? item["force_opponent"] : item["value"];
-            value = Py.Truthy(hex) ? "#" + Py.Str(hex) : null;
+            value = Json.Truthy(hex) ? "#" + Py.Str(hex) : null;
         }
         if (string.IsNullOrEmpty(value) || team is not (0 or 1)) return;
         _colors[team] = value;
@@ -1210,8 +1210,8 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
         if (merged == "")
         {
             var players = (_app.State.Get($"{Key}.team.{team}.player") as JsonObject ?? []).Select(p => p.Value as JsonObject ?? [])
-                .Where(p => Py.Truthy(p["name"])).ToList();
-            var withSponsors = players.Select(p => Py.Truthy(p["team"]) ? $"{Py.Str(p["team"])} | {Py.Str(p["name"])}" : Py.Str(p["name"])).ToList();
+                .Where(p => Json.Truthy(p["name"])).ToList();
+            var withSponsors = players.Select(p => Json.Truthy(p["team"]) ? $"{Py.Str(p["team"])} | {Py.Str(p["name"])}" : Py.Str(p["name"])).ToList();
             // With 2 players or more, only the players' names
             merged = withSponsors.Count >= 2 ? string.Join(" / ", players.Select(p => Py.Str(p["name"]))) : string.Join(" / ", withSponsors);
         }

@@ -1152,7 +1152,9 @@ public static partial class AppWindows
         {
             var window = state.DownloaderWindow = new AssetDownloaderWindow(app, state.Assets);
             window.Closed += (_, _) => state.DownloaderWindow = null;
-            window.Show();
+            // The main window's, as in Python (Avalonia shows no window for a hidden owner)
+            if (owner.IsVisible) window.Show(owner);
+            else window.Show();
         }
         if (state.DownloaderWindow.WindowState == WindowState.Minimized) state.DownloaderWindow.WindowState = WindowState.Normal;
         state.DownloaderWindow.Activate();

@@ -7,7 +7,6 @@ using HyperDrive.Core.Help;
 using HyperDrive.Core.Locale;
 using HyperDrive.Core.Players;
 using HyperDrive.Server;
-using Microsoft.Extensions.Logging;
 
 var root = Path.GetFullPath(args.FirstOrDefault() ?? ".");
 using var loggers = LoggerFactory.Create(b => b.AddSimpleConsole(o => o.SingleLine = true));

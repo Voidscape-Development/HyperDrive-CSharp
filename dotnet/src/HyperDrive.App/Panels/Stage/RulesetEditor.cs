@@ -5,7 +5,6 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using HyperDrive.App.Theming;
 
 namespace HyperDrive.App.Panels.Stage;
 

@@ -61,7 +61,7 @@ public sealed partial class WebActions
 
         data["scoreboard"] = n;
         data["scoreboards"] = new JsonArray([.. app.Scoreboards.Numbers.Select(i => (JsonNode)new JsonObject { ["number"] = i, ["name"] = app.Scoreboards.Name(i) })]);
-        data["ruleset"] = Rulesets.Truthy(app.State.Get($"{s}.ruleset")) ? Get($"{s}.ruleset") : Get("score.ruleset") ?? new JsonObject();
+        data["ruleset"] = Json.Truthy(app.State.Get($"{s}.ruleset")) ? Get($"{s}.ruleset") : Get("score.ruleset") ?? new JsonObject();
         data["game"] = Get("game.codename");
         // Whether the page opens the character select once a game's winner is reported
         data["ask_characters"] = app.Settings.Get("general.stage_strike_ask_characters", (JsonNode?)true)?.DeepClone();
@@ -77,8 +77,8 @@ public sealed partial class WebActions
             var t = teams[i];
             var team = $"{s}.team.{i + 1}";
             var players = app.State.Get($"{team}.player") as JsonObject ?? [];
-            data[$"p{t}"] = Rulesets.Truthy(app.State.Get($"{team}.teamName")) ? Get($"{team}.teamName")
-                : string.Join(" / ", players.Select(p => p.Value?["name"]).Where(Rulesets.Truthy).Select(Json.PyText));
+            data[$"p{t}"] = Json.Truthy(app.State.Get($"{team}.teamName")) ? Get($"{team}.teamName")
+                : string.Join(" / ", players.Select(p => p.Value?["name"]).Where(Json.Truthy).Select(Json.PyText));
             // Country code of the first player on this team (for per-player language)
             data[$"p{t}_country"] = (app.State.Get($"{team}.player.1.country") as JsonObject)?["code"]?.DeepClone();
 
@@ -91,7 +91,7 @@ public sealed partial class WebActions
                 var characters = new JsonArray();
                 foreach (var (_, c) in (player["character"] as JsonObject ?? []).OrderBy(p => int.TryParse(p.Key, out var k) ? k : 0))
                 {
-                    if (c is JsonObject ch && (Rulesets.Truthy(ch["codename"]) || Rulesets.Truthy(ch["en_name"])))
+                    if (c is JsonObject ch && (Json.Truthy(ch["codename"]) || Json.Truthy(ch["en_name"])))
                         characters.Add(new JsonObject
                         {
                             // en_name may be a skin's, as some skins are other characters
@@ -104,15 +104,15 @@ public sealed partial class WebActions
                 list.Add(new JsonObject
                 {
                     ["player"] = int.TryParse(key, out var k) ? k : key,
-                    ["name"] = Rulesets.Truthy(player["name"]) ? player["name"]!.DeepClone() : "",
-                    ["team"] = Rulesets.Truthy(player["team"]) ? player["team"]!.DeepClone() : "",
+                    ["name"] = Json.Truthy(player["name"]) ? player["name"]!.DeepClone() : "",
+                    ["team"] = Json.Truthy(player["team"]) ? player["team"]!.DeepClone() : "",
                     ["characters"] = characters,
                 });
             }
             teamList[t - 1] = new JsonObject
             {
                 ["team"] = i + 1,
-                ["name"] = Rulesets.Truthy(app.State.Get($"{team}.teamName")) ? Get($"{team}.teamName") : "",
+                ["name"] = Json.Truthy(app.State.Get($"{team}.teamName")) ? Get($"{team}.teamName") : "",
                 ["color"] = Get($"{team}.color"),
                 ["players"] = list,
             };
@@ -150,7 +150,7 @@ public sealed partial class WebActions
     static JsonObject CharacterPicks(JsonObject body, int? team)
     {
         var picks = body["characters"] as JsonObject ?? [];
-        if (team is { } t) return new() { [t.ToString()] = picks[t.ToString()] is { } p && Rulesets.Truthy(p) ? p.DeepClone() : new JsonObject() };
+        if (team is { } t) return new() { [t.ToString()] = picks[t.ToString()] is { } p && Json.Truthy(p) ? p.DeepClone() : new JsonObject() };
         return picks.DeepClone().AsObject();
     }
 
@@ -165,7 +165,7 @@ public sealed partial class WebActions
                 {
                     ["mains"] = new JsonObject
                     {
-                        [game] = new JsonArray([.. (characters as JsonArray ?? []).Where(Rulesets.Truthy).Select(c => c!.DeepClone())]),
+                        [game] = new JsonArray([.. (characters as JsonArray ?? []).Where(Json.Truthy).Select(c => c!.DeepClone())]),
                     },
                 });
         logic.ExportState();
@@ -211,7 +211,7 @@ public sealed partial class WebActions
     {
         // It clears the game's strikes, so a team's page can't do it on the other team's turn
         if (NotYourTurn(scoreboard, team)) return NotYourTurnReply;
-        Act(scoreboard, team, logic => { logic.SetGentlemans(Rulesets.Truthy(value)); return 0; });
+        Act(scoreboard, team, logic => { logic.SetGentlemans(Json.Truthy(value)); return 0; });
         return "OK";
     }
 
@@ -248,7 +248,7 @@ public sealed partial class WebActions
     /// <summary>The scoreboard's score from the games each player won, unless turned off.</summary>
     void UpdateScore(int scoreboard)
     {
-        if (!Rulesets.Truthy(app.Settings.Get("general.control_score_from_stage_strike", (JsonNode?)true))) return;
+        if (!Json.Truthy(app.Settings.Get("general.control_score_from_stage_strike", (JsonNode?)true))) return;
         var won = Logic(scoreboard).CurrentState().StagesWon;
         app.Scoreboards.Get(scoreboard)!.SetScore(won[0].Count, won[1].Count);
     }

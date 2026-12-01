@@ -18,7 +18,7 @@ public sealed class ProgramContext(GameAssetManager games, PlayerDb playerDb, Co
     public LocaleService Locale { get; } = locale;
     public string Root { get; } = root;
 
-    public bool UseLocalPlayerData() => J.Truthy(settings.Get("general.local_player_data"));
+    public bool UseLocalPlayerData() => Json.Truthy(settings.Get("general.local_player_data"));
     public JsonObject? GetSavedPlayer(string tag) => PlayerDb.GetPlayer(tag);
     public void SavePlayers(IEnumerable<JsonObject> players) => PlayerDb.AddPlayers(players);
 }

@@ -5,7 +5,6 @@ using HyperDrive.Core;
 using HyperDrive.Core.Assets;
 using HyperDrive.Core.Reporting;
 using HyperDrive.Core.Tournament;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using static HyperDrive.Core.Reporting.Reporting;
 
@@ -308,18 +307,7 @@ public sealed class WebReporting : IReporting
         return parts.Length > 1 ? parts[1] : throw new ReportingError("NOT_STARTGG", "The loaded event isn't a start.gg event");
     }
 
-    /// <summary>Python's bool().</summary>
-    static bool Truthy(JsonNode? node) => node switch
-    {
-        null => false,
-        JsonArray a => a.Count > 0,
-        JsonObject o => o.Count > 0,
-        JsonValue v when v.TryGetValue(out bool b) => b,
-        JsonValue v when v.TryGetValue(out string? text) => text != "",
-        _ => Json.Number(node) is not 0,
-    };
-
-    bool StationsEnabled => _settings.Get(StationsEnabledSetting) is not { } v || Truthy(v);
+    bool StationsEnabled => _settings.Get(StationsEnabledSetting) is not { } v || Json.Truthy(v);
 
     public int RefreshSecs => Math.Max(MinRefreshSecs,
         Json.Number(_settings.Get(RefreshSetting)) is { } n ? (int)n
@@ -427,7 +415,7 @@ public sealed class WebReporting : IReporting
         return (changed, null);
     }
 
-    static bool Force(JsonObject data) => Truthy(data["force"]);
+    static bool Force(JsonObject data) => Json.Truthy(data["force"]);
 
     /// <summary>Changes a set on start.gg from the Admin page, right away.</summary>
     public object? Action(string setId, string action, JsonObject data, string by = "Admin")
@@ -446,7 +434,7 @@ public sealed class WebReporting : IReporting
 
             if (action is "report" or "dq")
             {
-                var games = NormalizeGames(Truthy(data["games"]) ? data["games"] : new JsonArray());
+                var games = NormalizeGames(Json.Truthy(data["games"]) ? data["games"] : new JsonArray());
                 int? dqWinner = null;
                 if (action == "dq")
                 {
@@ -459,7 +447,7 @@ public sealed class WebReporting : IReporting
             }
             else if (action == "update")
             {
-                var games = NormalizeGames(Truthy(data["games"]) ? data["games"] : new JsonArray());
+                var games = NormalizeGames(Json.Truthy(data["games"]) ? data["games"] : new JsonArray());
                 if (games.Count == 0) return Fail("NO_GAMES", "Set at least one game's winner", 400);
                 if (Json.Number(set["state"]) == Completed)
                     return Fail("SET_COMPLETED", "The set is completed on start.gg: report it instead, which resets it first");
@@ -475,7 +463,7 @@ public sealed class WebReporting : IReporting
             {
                 var station = action == "assign_station";
                 var key = station ? "stationId" : "streamId";
-                if (!Truthy(data[key]))
+                if (!Json.Truthy(data[key]))
                     return station ? Fail("NO_STATION", "Pick a station", 400) : Fail("NO_STREAM", "Pick a stream", 400);
                 var placeId = Json.PyText(data[key]);
                 error = TrySend(ActionQueries[action], new JsonObject { ["setId"] = id, [key] = placeId });
@@ -596,7 +584,7 @@ public sealed class WebReporting : IReporting
     public object? Submit(JsonObject data, string address = "")
     {
         if (!StationsEnabled) return Fail("STATIONS_DISABLED", "Reporting stations are turned off", 403);
-        var setId = Truthy(data["setId"]) ? Json.PyText(data["setId"]) : "";
+        var setId = Json.Truthy(data["setId"]) ? Json.PyText(data["setId"]) : "";
         if (setId == "") return Fail("NO_SET", "Pick a set", 400);
         JsonArray games;
         try { games = NormalizeGames(data["games"]); }
@@ -609,7 +597,7 @@ public sealed class WebReporting : IReporting
         if (Store.PendingBySet().GetValueOrDefault(setId) >= MaxPendingPerSet)
             return Fail("TOO_MANY", "This set already has results waiting for approval", 429);
         set.Remove("pending");
-        static string? Text(JsonNode? n) => Truthy(n) ? Json.PyText(n) : "";
+        static string? Text(JsonNode? n) => Json.Truthy(n) ? Json.PyText(n) : "";
         var submission = Store.Add(set, games, station: Text(data["station"]), stationNumber: data["stationNumber"],
             submitter: Text(data["submitter"]), address: address);
         _log.LogInformation("Web reporting: result for set {SetId} submitted from {Address}", setId, address);

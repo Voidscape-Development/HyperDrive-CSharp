@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using HyperDrive.App.Services;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels.Scoreboard;
 
@@ -322,8 +323,8 @@ public partial class SelectSetWindow : Window
         Facts.RowDefinitions.Clear();
         if (s is null) return;
         var members = SetInfo.TeamMembers(s);
-        Name1.Text = Py.Truthy(s["p1_name"]) ? Py.Str(s["p1_name"]) : Tr.App("TBD");
-        Name2.Text = Py.Truthy(s["p2_name"]) ? Py.Str(s["p2_name"]) : Tr.App("TBD");
+        Name1.Text = Json.Truthy(s["p1_name"]) ? Py.Str(s["p1_name"]) : Tr.App("TBD");
+        Name2.Text = Json.Truthy(s["p2_name"]) ? Py.Str(s["p2_name"]) : Tr.App("TBD");
         (Members1.Text, Members2.Text) = (members[0], members[1]);
         Members1.IsVisible = members[0] != "";
         Members2.IsVisible = members[1] != "";
@@ -335,7 +336,7 @@ public partial class SelectSetWindow : Window
         {
             ("round", "Round", Py.Str(s["round_name"]), null),
             ("phase", "Phase", Py.Str(s["tournament_phase"]), null),
-            ("stream", "Stream", stream, Py.Truthy(s["stream"]) ? Py.Str(s["stream"]) : null),
+            ("stream", "Stream", stream, Json.Truthy(s["stream"]) ? Py.Str(s["stream"]) : null),
             ("station", "Station", SetInfo.StationText(s), null),
             ("status", "Status", SetInfo.StatusName(SetInfo.SetStatus(s)), null),
         })

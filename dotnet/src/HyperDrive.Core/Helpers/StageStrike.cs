@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using HyperDrive.Core.Reporting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using static HyperDrive.Core.Tournament.J;
 
 namespace HyperDrive.Core.Helpers;
 
@@ -271,7 +270,7 @@ public sealed class StageStrikeLogic(StateManager state, int scoreboardNumber = 
     }
 
     /// <summary>The set's best of comes from its scoreboard.</summary>
-    public JsonNode? GetBestOf() => state.Get($"score.{ScoreboardNumber}.best_of") is var b && Truthy(b) ? b : CurrentState().BestOf;
+    public JsonNode? GetBestOf() => state.Get($"score.{ScoreboardNumber}.best_of") is var b && Json.Truthy(b) ? b : CurrentState().BestOf;
 
     /// <summary>Whether the current player picks a stage instead of striking.</summary>
     public bool IsPicking()
@@ -509,7 +508,7 @@ public sealed class StageStrikeLogic(StateManager state, int scoreboardNumber = 
         var teams = team is { } t ? [t] : picks.Select(p => int.Parse(p.Key));
         foreach (var x in teams)
             if (x is 1 or 2)
-                CharacterSelect.Teams[x] = Truthy(picks[x.ToString()]) ? picks[x.ToString()]!.DeepClone() : new JsonObject();
+                CharacterSelect.Teams[x] = Json.Truthy(picks[x.ToString()]) ? picks[x.ToString()]!.DeepClone() : new JsonObject();
 
         Dictionary<int, JsonNode?>? ready = null;
         if (CharacterSelect.Teams.Values.All(p => p is not null))

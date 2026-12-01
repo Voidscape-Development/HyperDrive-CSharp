@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using HyperDrive.App.Windows;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels.Scoreboard;
 
@@ -50,7 +51,7 @@ public partial class PlayerCard
     /// <summary>Seeds set by hand in the seed editor win over loaded ones.</summary>
     void ApplySeedOverride(JsonObject data)
     {
-        if (Py.Truthy(data["gamerTag"]) && _app.Seeds.GetOverride(CurrentPlayerTag) is { } seed) Seed.Value = seed;
+        if (Json.Truthy(data["gamerTag"]) && _app.Seeds.GetOverride(CurrentPlayerTag) is { } seed) Seed.Value = seed;
     }
 
     public Controls.SocialsButton SocialsEditor => SocialsButton;

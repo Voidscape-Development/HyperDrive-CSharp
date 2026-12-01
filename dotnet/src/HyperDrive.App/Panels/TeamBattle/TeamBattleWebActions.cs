@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using HyperDrive.App.Panels;
 using HyperDrive.Server;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Web;
 
@@ -87,20 +88,20 @@ public sealed partial class DashboardActions
         // A scoring mode keeps limited plays unless "limited" says otherwise
         if (TeamBattleModes.FromStateName(body["mode"] is JsonValue m && m.TryGetValue(out string? name) ? name : null) is { } picked)
             mode = picked.WithLimited(mode.Limited());
-        if (body.ContainsKey("limited")) mode = mode.WithLimited(Py.Truthy(body["limited"]));
+        if (body.ContainsKey("limited")) mode = mode.WithLimited(Json.Truthy(body["limited"]));
         if (mode != battle.Mode) battle.SwitchBattleMode(mode);
         if (Py.Int(body["players"]) is { } players) battle.SetPlayersPerTeam(Math.Max(1, players));
         if (Py.Int(body["plays"]) is { } plays) battle.SetPlays(Math.Max(1, plays));
         if (Py.Int(body["characters"]) is { } characters) battle.SetCharacterCount(Math.Max(0, characters));
         if (Py.Int(body["battleValue"]) is { } value) battle.SetBattleValue(Math.Max(1, value));
-        if (body.ContainsKey("autoAdvance")) battle.AutoAdvance = Py.Truthy(body["autoAdvance"]);
+        if (body.ContainsKey("autoAdvance")) battle.AutoAdvance = Json.Truthy(body["autoAdvance"]);
         return "OK";
     });
 
     public override object? TeamBattleSetTeam(string team, JsonObject body) => Py.Gui(app, () =>
     {
         if (Py.Int(team) is not { } t || t is not (1 or 2)) return new Reply("NO_TEAM", 404);
-        if (body.ContainsKey("name")) app.TeamBattle.SetTeamName(t, Py.Truthy(body["name"]) ? Core.Json.PyText(body["name"]) : "");
+        if (body.ContainsKey("name")) app.TeamBattle.SetTeamName(t, Json.Truthy(body["name"]) ? Core.Json.PyText(body["name"]) : "");
         return "OK";
     });
 

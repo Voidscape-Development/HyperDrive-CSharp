@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
-using Avalonia.Interactivity;
 using HyperDrive.App.Services;
 using static HyperDrive.Core.Helpers.DisplayControlsHelper;
 

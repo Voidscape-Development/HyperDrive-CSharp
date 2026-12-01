@@ -9,6 +9,7 @@ using HyperDrive.App.Services;
 using HyperDrive.App.Theming;
 using HyperDrive.Core.Players;
 using HyperDrive.Core.Tournament;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels.Scoreboard;
 
@@ -308,8 +309,8 @@ public partial class PlayerCard : UserControl
             var character = row.CharacterData;
             var skin = row.SkinData;
             var data = character?.DeepClone().AsObject() ?? new JsonObject { ["name"] = "" };
-            if (Py.Truthy(skin?["name"])) data["name"] = skin!["name"]!.DeepClone();
-            if (Py.Truthy(skin?["en_name"])) data["en_name"] = skin!["en_name"]!.DeepClone();
+            if (Json.Truthy(skin?["name"])) data["name"] = skin!["name"]!.DeepClone();
+            if (Json.Truthy(skin?["en_name"])) data["en_name"] = skin!["en_name"]!.DeepClone();
             if (skin is not null && character is not null) data["assets"] = skin["assets"]?.DeepClone();
             data["assets"] ??= new JsonObject();
             data["skin"] = row.Skin.SelectedIndex;
@@ -370,7 +371,7 @@ public partial class PlayerCard : UserControl
     /// <summary>Puts a player's mains in the character slots, in order (PlayerWidgetMixin.ApplyMains).</summary>
     public void ApplyMains(JsonNode? mains)
     {
-        var current = _rows.Where(r => Py.Truthy(r.CharacterData?["en_name"]))
+        var current = _rows.Where(r => Json.Truthy(r.CharacterData?["en_name"]))
             .Select(r => new JsonArray(r.CharacterData!["en_name"]!.DeepClone(), r.Skin.SelectedIndex, r.VariantData?["en_name"]?.DeepClone()));
         var arranged = PlayerMains.ArrangeMains(mains, _app.Games.SelectedGame, [.. current], _rows.Count);
         for (var i = 0; i < _rows.Count; i++)
@@ -529,37 +530,37 @@ public partial class PlayerCard : UserControl
 
         void SetText(string key, TextBox box)
         {
-            if (!Py.Truthy(data[key]) || Py.Str(data[key]) == (box.Text ?? "")) return;
+            if (!Json.Truthy(data[key]) || Py.Str(data[key]) == (box.Text ?? "")) return;
             box.Text = Censored(key);
             CommitText(key, box.Text);
         }
 
-        if (Py.Truthy(data["gamerTag"]) && Py.Str(data["gamerTag"]) != GamerTag)
+        if (Json.Truthy(data["gamerTag"]) && Py.Str(data["gamerTag"]) != GamerTag)
         {
             TagBox.Text = _app.BadWords.Censor(Py.Str(data["gamerTag"]), country);
             CommitText("name", TagBox.Text);
             NameDone();
         }
-        if (Py.Truthy(data["prefix"]) && Py.Str(data["prefix"]) != SponsorText)
+        if (Json.Truthy(data["prefix"]) && Py.Str(data["prefix"]) != SponsorText)
         {
             Sponsor.Text = _app.BadWords.Censor(Py.Str(data["prefix"]), country);
             CommitText("team", Sponsor.Text);
             NameDone();
         }
-        if (Py.Truthy(data["name"]) && Py.Str(data["name"]) != (RealName.Text ?? ""))
+        if (Json.Truthy(data["name"]) && Py.Str(data["name"]) != (RealName.Text ?? ""))
         {
             RealName.Text = Censored("name");
             CommitText("real_name", RealName.Text);
         }
-        if (Py.Truthy(data["avatar"])) ExportPlayerImages(data["avatar"]);
-        if (Py.Truthy(data["id"])) ExportPlayerId(data["id"]);
-        if (Py.Truthy(data["city"])) ExportPlayerCity(data["city"]);
-        if (Py.Truthy(data["twitter"]) && Py.Str(data["twitter"]) != (Twitter.Text ?? ""))
+        if (Json.Truthy(data["avatar"])) ExportPlayerImages(data["avatar"]);
+        if (Json.Truthy(data["id"])) ExportPlayerId(data["id"]);
+        if (Json.Truthy(data["city"])) ExportPlayerCity(data["city"]);
+        if (Json.Truthy(data["twitter"]) && Py.Str(data["twitter"]) != (Twitter.Text ?? ""))
         {
             SetText("twitter", Twitter);
             ExportSocials();
         }
-        if (Py.Truthy(data["socials"]))
+        if (Json.Truthy(data["socials"]))
         {
             // Added to the ones loaded from the database before, so accounts only typed in here stay
             var incoming = new JsonObject();
@@ -567,25 +568,25 @@ public partial class PlayerCard : UserControl
                 incoming[platform] = _app.BadWords.Censor(Py.Str(handle), country);
             SetOtherSocials(Socials.Merge(_otherSocials, incoming));
         }
-        if (Py.Truthy(data["custom_textbox"]) && Py.Str(data["custom_textbox"]) != (CustomText.Text ?? ""))
+        if (Json.Truthy(data["custom_textbox"]) && Py.Str(data["custom_textbox"]) != (CustomText.Text ?? ""))
             CustomText.Text = Censored("custom_textbox").Replace("\\n", "\n");
-        if (Py.Truthy(data["pronoun"]) && Py.Str(data["pronoun"]) != (Pronoun.Text ?? ""))
+        if (Json.Truthy(data["pronoun"]) && Py.Str(data["pronoun"]) != (Pronoun.Text ?? ""))
         {
             Pronoun.Text = Censored("pronoun");
             CommitText("pronoun", Pronoun.Text);
         }
-        if (Py.Truthy(data["country_code"]))
+        if (Json.Truthy(data["country_code"]))
         {
             var index = Math.Max(0, _lists.Countries.FindIndex(o => o.Data is { Count: > 0 } d && Py.Str(d["code"]) == country));
             if (Country.SelectedIndex != index) Country.SelectedIndex = index;
         }
-        if (Py.Truthy(data["state_code"]) && State.ItemsSource is List<Option> states)
+        if (Json.Truthy(data["state_code"]) && State.ItemsSource is List<Option> states)
         {
             var code = Py.Str(data["state_code"]);
             var index = Math.Max(0, states.FindIndex(o => o.Data is { Count: > 0 } d && Py.Str(d["original_code"]) == code));
             if (State.SelectedIndex != index) State.SelectedIndex = index;
         }
-        if (Py.Truthy(data["mains"]) && !noMains) ApplyMains(data["mains"]);
+        if (Json.Truthy(data["mains"]) && !noMains) ApplyMains(data["mains"]);
         if (data["seed"] is { } seed && Py.Int(seed) is { } seedValue)
         {
             if (seedValue > 0) Put($"{Path}.seed", seedValue);
@@ -593,7 +594,7 @@ public partial class PlayerCard : UserControl
         }
         foreach (var key in new[] { "wins", "losses", "winPercentage" })
             if (data[key] is { } value) Put($"{Path}.{key}", value.DeepClone());
-        if (Py.Truthy(data["city"])) Put($"{Path}.city", data["city"]!.DeepClone());
+        if (Json.Truthy(data["city"])) Put($"{Path}.city", data["city"]!.DeepClone());
         ApplySeedOverride(data);
     }
 
@@ -659,11 +660,11 @@ public partial class PlayerCard : UserControl
             ["pronoun"] = Pronoun.Text ?? "",
             ["custom_textbox"] = string.Join("\\n", (CustomText.Text ?? "").Split('\n').Select(l => l.TrimEnd('\r'))),
         };
-        if (Py.Truthy(_app.Games.SelectedGame["codename"]))
+        if (Json.Truthy(_app.Games.SelectedGame["codename"]))
         {
             var mains = new JsonArray();
             foreach (var row in _rows)
-                if (Py.Truthy(row.CharacterData?["en_name"]))
+                if (Json.Truthy(row.CharacterData?["en_name"]))
                     mains.Add(new JsonArray(row.CharacterData!["en_name"]!.DeepClone(), Math.Max(0, row.Skin.SelectedIndex),
                         Py.Str(row.VariantData?["en_name"])));
             player["mains"] = new JsonObject { [Py.Str(_app.Games.SelectedGame["codename"])] = mains };

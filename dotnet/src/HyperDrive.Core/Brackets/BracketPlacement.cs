@@ -59,7 +59,7 @@ public static class BracketPlacement
 
     // Every set, but a grand final reset only when it's needed
     static bool Shown(JsonObject? set) =>
-        set is { Count: > 0 } && !(BracketMatch.Truthy(set["isReset"]) && set["resetNeeded"] is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.False);
+        set is { Count: > 0 } && !(Json.Truthy(set["isReset"]) && set["resetNeeded"] is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.False);
 
     static (string Set, int Slot)? NextWin(JsonObject? set) =>
         set?["nextWin"] is JsonObject n && n.Count > 0 ? (Json.PyText(n["set"]), (int)(Json.Number(n["slot"]) ?? 0)) : null;
@@ -232,7 +232,7 @@ public static class BracketPlacement
     /// ({x, y, w}, pools), lines, width, height}. Null without one.</summary>
     public static JsonObject? Place(JsonNode? bracketNode)
     {
-        if (bracketNode is not JsonObject bracket || !BracketMatch.Truthy(bracket["sides"])) return null;
+        if (bracketNode is not JsonObject bracket || !Json.Truthy(bracket["sides"])) return null;
         var result = new Result();
         var sets = Obj(bracket["sets"]);
         double bottom;

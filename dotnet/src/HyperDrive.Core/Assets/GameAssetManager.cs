@@ -175,7 +175,7 @@ public sealed class GameAssetManager : IGameAssets
             var code = _locale.ProgramLocale;
             var locales = config["locale"] as JsonObject;
             var key = new[] { code.Replace('-', '_'), code.Split('-')[0] }.FirstOrDefault(k => locales?.ContainsKey(k) == true);
-            if (key is not null && Truthy(locales![key]?["name"])) config["name"] = locales[key]!["name"]!.DeepClone();
+            if (key is not null && Json.Truthy(locales![key]?["name"])) config["name"] = locales[key]!["name"]!.DeepClone();
 
             // Alternate versions as separate games
             var alternates = config["alternate_versions"] as JsonArray ?? [];
@@ -287,7 +287,7 @@ public sealed class GameAssetManager : IGameAssets
         }
         var gameObj = game == "" ? [] : Games[game]!.AsObject();
         var gameDir = Str(gameObj["base_game_dir"]) ?? game;
-        if (Truthy(gameObj["mods_active_default"])) modsActive = true;
+        if (Json.Truthy(gameObj["mods_active_default"])) modsActive = true;
 
         // Game is already loaded
         if (game == Str(SelectedGame["codename"]) && !modsReloadMode) return;
@@ -337,7 +337,7 @@ public sealed class GameAssetManager : IGameAssets
         var biggest = "base_files/icon";
         double biggestAverage = 0;
         foreach (var (pack, asset) in assets)
-            if (Truthy(asset?["complete"]) && asset?["average_size"] is JsonObject average && average.Count > 0 && pack is not ("stage_icon" or "variant_icon"))
+            if (Json.Truthy(asset?["complete"]) && asset?["average_size"] is JsonObject average && average.Count > 0 && pack is not ("stage_icon" or "variant_icon"))
             {
                 var size = average.Sum(v => Json.Number(v.Value) ?? 0);
                 if (size > biggestAverage) (biggest, biggestAverage) = (pack, size);
@@ -377,12 +377,12 @@ public sealed class GameAssetManager : IGameAssets
             ["name"] = SelectedGame["name"]?.DeepClone(),
             ["smashgg_id"] = SelectedGame["smashgg_game_id"]?.DeepClone(),
             ["codename"] = game,
-            ["logo"] = Truthy(SelectedGame["logo_path"]) ? SelectedGame["logo_path"]!.DeepClone() : (Str(SelectedGame["path"]) ?? "") + "/base_files/logo.png",
+            ["logo"] = Json.Truthy(SelectedGame["logo_path"]) ? SelectedGame["logo_path"]!.DeepClone() : (Str(SelectedGame["path"]) ?? "") + "/base_files/logo.png",
             ["defaults"] = SelectedGame["defaults"]?.DeepClone(),
             ["mods_active"] = modsActive,
-            ["has_stages"] = Truthy(SelectedGame["stage_to_codename"]),
-            ["has_variants"] = Truthy(SelectedGame["variant_to_codename"]),
-            ["has_colors"] = Truthy(SelectedGame["preset_colors"]),
+            ["has_stages"] = Json.Truthy(SelectedGame["stage_to_codename"]),
+            ["has_variants"] = Json.Truthy(SelectedGame["variant_to_codename"]),
+            ["has_colors"] = Json.Truthy(SelectedGame["preset_colors"]),
             ["igdb_id"] = SelectedGame["igdb_game_id"]?.DeepClone(),
         });
         HasModdedContent = false;
@@ -451,7 +451,7 @@ public sealed class GameAssetManager : IGameAssets
     /// versions of its igdb_playable_list. Notes modded content the game has.</summary>
     bool Available(JsonNode? item, bool modsActive)
     {
-        var modded = Truthy(item?["modded"]);
+        var modded = Json.Truthy(item?["modded"]);
         var availability = item?["igdb_playable_list"] as JsonArray;
         var igdb = SelectedGame["igdb_game_id"];
         var listed = availability is null || availability.Count == 0 || availability.Any(a => PyEquals(a, igdb));
@@ -501,15 +501,15 @@ public sealed class GameAssetManager : IGameAssets
                 var skinNameEn = Str(character["en_name"]);
                 if (names is not null)
                 {
-                    skinName = Str(Localized(names["locale"] as JsonObject, programKeys, Truthy(names["name"]) ? names["name"] : character["name"]));
-                    if (Truthy(names["name"])) skinNameEn = Str(names["name"]);
+                    skinName = Str(Localized(names["locale"] as JsonObject, programKeys, Json.Truthy(names["name"]) ? names["name"] : character["name"]));
+                    if (Json.Truthy(names["name"])) skinNameEn = Str(names["name"]);
                 }
                 if (!string.IsNullOrEmpty(skinName))
                 {
                     assetData["skin_name"] = skinName;
                     assetData["en_skin_name"] = string.IsNullOrEmpty(skinNameEn) ? skinName : skinNameEn;
                 }
-                if (Truthy(names?["is_different_character"]))
+                if (Json.Truthy(names?["is_different_character"]))
                 {
                     assetData["name"] = skinName;
                     assetData["en_name"] = skinNameEn;
@@ -579,7 +579,7 @@ public sealed class GameAssetManager : IGameAssets
         StageItems = items;
         var stages = new JsonObject();
         foreach (var (_, stage) in Stages)
-            if (Truthy(stage?["codename"])) stages[Str(stage!["codename"])!] = stage.DeepClone();
+            if (Json.Truthy(stage?["codename"])) stages[Str(stage!["codename"])!] = stage.DeepClone();
         _state.Set("game.stages", stages);
     }
 
@@ -617,9 +617,9 @@ public sealed class GameAssetManager : IGameAssets
                 ["locale"] = game?["locale"]?.DeepClone(),
                 ["smashgg_game_id"] = game?["smashgg_game_id"]?.DeepClone(),
                 ["igdb_game_id"] = game?["igdb_game_id"]?.DeepClone(),
-                ["has_stages"] = Truthy(game?["stage_to_codename"]),
-                ["has_variants"] = Truthy(game?["variant_to_codename"]),
-                ["has_colors"] = Truthy(game?["preset_colors"]),
+                ["has_stages"] = Json.Truthy(game?["stage_to_codename"]),
+                ["has_variants"] = Json.Truthy(game?["variant_to_codename"]),
+                ["has_colors"] = Json.Truthy(game?["preset_colors"]),
             };
         return data;
     }
@@ -656,11 +656,11 @@ public sealed class GameAssetManager : IGameAssets
                     var mapped = asset["skin_mapping"]?[codename]?[skinKey];
                     // The skin, its remap, or else skin 0
                     entry["asset"] = assetPath + (skinFiles.TryGetValue(skin, out var file) ? file
-                        : Truthy(mapped) ? skinFiles[int.Parse(Json.PyText(mapped), CultureInfo.InvariantCulture)]
+                        : Json.Truthy(mapped) ? skinFiles[int.Parse(Json.PyText(mapped), CultureInfo.InvariantCulture)]
                         : skinFiles[0]);
                 }
 
-                if (Truthy(asset["eyesights"]) && asset["eyesights"]?[codename] is JsonObject { Count: > 0 } eyesights)
+                if (Json.Truthy(asset["eyesights"]) && asset["eyesights"]?[codename] is JsonObject { Count: > 0 } eyesights)
                 {
                     if (eyesights.ContainsKey(skinKey))
                     {
@@ -675,7 +675,7 @@ public sealed class GameAssetManager : IGameAssets
 
                 foreach (var (field, key) in new[] { ("image_sizes", "image_size"), ("rescaling_factor", "rescaling_factor"), ("unflippable", "unflippable") })
                 {
-                    if (!Truthy(asset[field]) || asset[field]?[codename] is not JsonObject { Count: > 0 } values) continue;
+                    if (!Json.Truthy(asset[field]) || asset[field]?[codename] is not JsonObject { Count: > 0 } values) continue;
                     if (values.ContainsKey(skinKey))
                     {
                         if (charFiles[assetKey] is JsonObject entry) entry[key] = values[skinKey]?.DeepClone();
@@ -686,7 +686,7 @@ public sealed class GameAssetManager : IGameAssets
                         : values.First().Value?.DeepClone();
                 }
 
-                if (Truthy(asset["metadata"]))
+                if (Json.Truthy(asset["metadata"]))
                 {
                     var metadata = new JsonObject();
                     Existing()["metadata"] = metadata;
@@ -710,7 +710,7 @@ public sealed class GameAssetManager : IGameAssets
                 }
 
                 foreach (var field in new[] { "uncropped_edge", "average_size" })
-                    if (Truthy(asset[field]) && charFiles[assetKey] is JsonObject entry) entry[field] = asset[field]!.DeepClone();
+                    if (Json.Truthy(asset[field]) && charFiles[assetKey] is JsonObject entry) entry[field] = asset[field]!.DeepClone();
             }
             catch (Exception e)
             {
@@ -734,8 +734,8 @@ public sealed class GameAssetManager : IGameAssets
     /// <summary>start.gg's id of a character of the loaded game, by its key (its en_name), or null.</summary>
     public long? GetStartGGCharacterId(string key)
     {
-        if (Characters[key] is not JsonObject character || !Truthy(character["smashgg_name"])) return null;
-        var gameId = Truthy(SelectedGame["smashgg_game_id"]) ? Str(SelectedGame["smashgg_game_id"]) : "";
+        if (Characters[key] is not JsonObject character || !Json.Truthy(character["smashgg_name"])) return null;
+        var gameId = Json.Truthy(SelectedGame["smashgg_game_id"]) ? Str(SelectedGame["smashgg_game_id"]) : "";
         foreach (var (id, startgg) in _startggIdToCharacter)
             if (Json.SameValue(startgg["name"], character["smashgg_name"]) && (gameId == "" || Str(startgg["videogameId"]) == gameId))
                 return long.Parse(id, CultureInfo.InvariantCulture);
@@ -763,22 +763,6 @@ public sealed class GameAssetManager : IGameAssets
     // =====================================================
     /// <summary>Python's str() of a value, null for a missing one.</summary>
     static string? Str(JsonNode? node) => node is null ? null : Json.PyText(node);
-
-    /// <summary>Python's truthiness: null, false, 0, "" and empty lists and objects are false.</summary>
-    static bool Truthy(JsonNode? node) => node switch
-    {
-        null => false,
-        JsonObject o => o.Count > 0,
-        JsonArray a => a.Count > 0,
-        JsonValue v => v.GetValueKind() switch
-        {
-            System.Text.Json.JsonValueKind.False or System.Text.Json.JsonValueKind.Null => false,
-            System.Text.Json.JsonValueKind.String => v.GetValue<string>() != "",
-            System.Text.Json.JsonValueKind.Number => Json.Number(v) != 0,
-            _ => true,
-        },
-        _ => true,
-    };
 
     /// <summary>Python's ==: 1 and 1.0 are equal.</summary>
     static bool PyEquals(JsonNode? a, JsonNode? b) =>

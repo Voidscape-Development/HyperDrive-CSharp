@@ -118,11 +118,11 @@ public sealed class BracketMatch(string id, string side, IEnumerable<MatchSource
             Round = Int(data["round"]) ?? 0,
             Identifier = (string?)data["identifier"] ?? "",
             Name = (string?)data["name"] ?? "",
-            Finished = Truthy(data["finished"]),
+            Finished = Json.Truthy(data["finished"]),
             WinnerOverride = Int(data["winnerOverride"]),
             ProviderId = data["providerId"] is { } p ? Json.PyText(p) : null,
-            IsGrandFinal = Truthy(data["isGrandFinal"]),
-            IsReset = Truthy(data["isReset"]),
+            IsGrandFinal = Json.Truthy(data["isGrandFinal"]),
+            IsReset = Json.Truthy(data["isReset"]),
             ProviderRound = Int(data["providerRound"]),
         };
         if (data["override"] is JsonArray o && o.Count > 0) m.Override = [.. o.Select(Int), .. Enumerable.Repeat<int?>(null, Math.Max(0, 2 - o.Count))];
@@ -130,18 +130,6 @@ public sealed class BracketMatch(string id, string side, IEnumerable<MatchSource
         return m;
     }
 
-    /// <summary>Python's bool() of a JSON value.</summary>
-    internal static bool Truthy(JsonNode? node) => node switch
-    {
-        null => false,
-        JsonValue v when v.GetValueKind() == System.Text.Json.JsonValueKind.True => true,
-        JsonValue v when v.GetValueKind() == System.Text.Json.JsonValueKind.False => false,
-        JsonValue v when Json.Number(v) is { } n => n != 0,
-        JsonValue v when v.TryGetValue(out string? s) => s != "",
-        JsonObject o => o.Count > 0,
-        JsonArray a => a.Count > 0,
-        _ => true,
-    };
 }
 
 /// <summary>A row of a pool's standings.</summary>
@@ -980,7 +968,7 @@ public sealed class Bracket
             bracket.Matches[m.Id] = m;
         }
         foreach (var (key, name) in data["roundNames"] as JsonObject ?? []) bracket.RoundNames[key] = Json.PyText(name);
-        bracket.FromProvider = BracketMatch.Truthy(data["fromProvider"]);
+        bracket.FromProvider = Json.Truthy(data["fromProvider"]);
         bracket.ProgressionsOut = Int(data["progressionsOut"]) ?? 0;
         bracket.TotalRounds = Int(data["totalRounds"]) ?? 0;
         foreach (var (round, players) in data["byes"] as JsonObject ?? [])

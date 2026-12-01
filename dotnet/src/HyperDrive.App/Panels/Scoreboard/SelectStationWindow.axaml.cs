@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using HyperDrive.App.Services;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels.Scoreboard;
 
@@ -56,7 +57,7 @@ public partial class SelectStationWindow : Window
 
     static string EntryText(JsonObject e) => Py.Str(e["type"]) == SetInfo.ModeStream
         ? Py.App("Stream {0}", Py.Str(e["identifier"]))
-        : Py.App("Station {0}", Py.Str(e["identifier"])) + (Py.Truthy(e["stream"]) ? $"  ·  {Py.Str(e["stream"])}" : "");
+        : Py.App("Station {0}", Py.Str(e["identifier"])) + (Json.Truthy(e["stream"]) ? $"  ·  {Py.Str(e["stream"])}" : "");
 
     void Rebuild()
     {

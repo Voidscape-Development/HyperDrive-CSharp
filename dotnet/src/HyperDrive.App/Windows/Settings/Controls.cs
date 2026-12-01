@@ -6,7 +6,6 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
 using HyperDrive.App.Theming;
-using AppTheme = HyperDrive.App.Theming.Theme;
 
 namespace HyperDrive.App.Windows.Settings;
 

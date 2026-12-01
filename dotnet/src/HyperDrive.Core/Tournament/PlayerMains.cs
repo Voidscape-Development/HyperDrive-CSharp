@@ -56,7 +56,7 @@ public sealed class PlayerMains(TournamentDataProvider provider, Func<bool> isCu
         {
             var saved = Provider.Context.GetSavedPlayer(PlayerDb.GetTag(player))?["mains"];
             if (saved is JsonValue v && v.TryGetValue(out string? text)) saved = JsonNode.Parse(text);
-            return gameCodename is { Length: > 0 } && J.Truthy((saved as JsonObject)?[gameCodename]);
+            return gameCodename is { Length: > 0 } && Json.Truthy((saved as JsonObject)?[gameCodename]);
         }
         catch (Exception) { return false; }
     }
@@ -225,8 +225,8 @@ public sealed class PlayerMains(TournamentDataProvider provider, Func<bool> isCu
         {
             var codename = (string?)(selectedGame?["codename"] as JsonValue);
             var baseDir = (string?)(selectedGame?["base_game_dir"] as JsonValue) ?? codename;
-            var list = J.Truthy(codename is null ? null : byGame[codename]) ? byGame[codename!]
-                : J.Truthy(baseDir is null ? null : byGame[baseDir]) ? byGame[baseDir!] : null;
+            var list = Json.Truthy(codename is null ? null : byGame[codename]) ? byGame[codename!]
+                : Json.Truthy(baseDir is null ? null : byGame[baseDir]) ? byGame[baseDir!] : null;
             entries = [.. (list as JsonArray ?? []).OfType<JsonArray>()];
         }
         else if (mains is JsonArray { Count: > 0 } one && one[0] is JsonValue first && first.TryGetValue(out string? _))
@@ -236,7 +236,7 @@ public sealed class PlayerMains(TournamentDataProvider provider, Func<bool> isCu
         foreach (var main in entries.Concat(current))
         {
             var name = main.Count > 0 ? Json.PyText(main[0]) : null;
-            if (main.Count > 0 && J.Truthy(main[0]) && unique.All(m => Json.PyText(m[0]) != name)) unique.Add(main);
+            if (main.Count > 0 && Json.Truthy(main[0]) && unique.All(m => Json.PyText(m[0]) != name)) unique.Add(main);
         }
 
         var result = new List<(string?, int, string?)>();

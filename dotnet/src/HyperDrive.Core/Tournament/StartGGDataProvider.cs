@@ -89,7 +89,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
         if (data.Count == 0) throw new ProviderException($"start.gg didn't answer {operationName}");
         if (require is not null && J.Get(data, require) is null)
         {
-            if (J.Truthy(data["errors"])) throw new ProviderException($"start.gg refused {operationName}: {Json.Serialize(data["errors"])}");
+            if (Json.Truthy(data["errors"])) throw new ProviderException($"start.gg refused {operationName}: {Json.Serialize(data["errors"])}");
             throw new ProviderException($"start.gg has no {require.Split('.')[^1]} for {operationName}", ProviderErrorKind.NotFound);
         }
         return data;
@@ -110,7 +110,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             var data = fetchPage(number);
             if (J.Get(data, path) is null)
                 throw new ProviderException($"start.gg sent no {what} (page {number}): {Json.Serialize(data["errors"])}");
-            onPage?.Invoke(Interlocked.Increment(ref counted), J.Truthy(J.Get(data, $"{path}.pageInfo.totalPages"))
+            onPage?.Invoke(Interlocked.Increment(ref counted), Json.Truthy(J.Get(data, $"{path}.pageInfo.totalPages"))
                 ? (int)Json.Number(J.Get(data, $"{path}.pageInfo.totalPages"))! : totalPages);
             return data;
         }
@@ -161,7 +161,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
         {
             var data = Gql("TournamentDataQuery", new() { ["eventSlug"] = EventSlug() }, Query("TournamentData"), require: "data.event");
             JsonNode? G(string path, JsonNode? fallback = null) => J.C(J.Get(data, "data.event." + path, fallback));
-            if (J.Truthy(G("videogame.id")))
+            if (Json.Truthy(G("videogame.id")))
             {
                 Videogame = G("videogame.id");
                 VideogameFound = G("videogame.id");
@@ -174,7 +174,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             finalData["state"] = J.Or(G("tournament.addrState"), "");
             finalData["cityState"] = CityState(J.Str(finalData["city"]), J.Str(finalData["state"]));
             var isOnline = G("isOnline");
-            finalData["locationType"] = isOnline is null ? "" : J.Truthy(isOnline) ? LocationOnline : LocationOffline;
+            finalData["locationType"] = isOnline is null ? "" : Json.Truthy(isOnline) ? LocationOnline : LocationOffline;
             finalData["numAttendees"] = J.Or(G("tournament.numAttendees"), 0);
             finalData["timezone"] = J.Or(G("tournament.timezone"), "");
             finalData["hashtag"] = Hashtag(J.Str(G("tournament.hashtag")));
@@ -215,7 +215,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
         {
             var data = Gql("TournamentSlugQuery", new() { ["id"] = m.Groups[1].Value }, Query("TournamentSlug"));
             var slug = J.Get(data, "data.event.slug");
-            if (!J.Truthy(slug)) throw new ProviderException($"No event found for {Url}", ProviderErrorKind.NotFound);
+            if (!Json.Truthy(slug)) throw new ProviderException($"No event found for {Url}", ProviderErrorKind.NotFound);
             Url = StartGGHttp.SiteUrl + J.Py(slug);
         }
         return Url;
@@ -260,7 +260,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
         var variables = new JsonObject { ["id"] = J.C(id), ["page"] = page, ["perPage"] = 100 };
         foreach (var (k, v) in extra ?? []) variables[k] = J.C(v);
         var data = Gql(operation, variables, Query(operation.Replace("Query", "")));
-        if (J.Truthy(data["errors"])) Log.LogError("{Operation} errors (page {Page}): {Errors}", operation, page, Json.Serialize(data["errors"]));
+        if (Json.Truthy(data["errors"])) Log.LogError("{Operation} errors (page {Page}): {Errors}", operation, page, Json.Serialize(data["errors"]));
         if (J.Get(data, "data.phaseGroup") is null)
             Log.LogWarning("{Operation} returned no phaseGroup for id {Id} (page {Page}): {Data}", operation, J.Py(id), page, Json.Serialize(data));
         return data;
@@ -288,7 +288,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
                 pages.SelectMany(p => J.List(J.Get(p, "data.phaseGroup.sets.nodes"))).ToList());
         }
         var (first, total, nodes) = FetchAll();
-        if (J.Get(first, "data.phaseGroup") is null && J.Truthy(first["errors"]))
+        if (J.Get(first, "data.phaseGroup") is null && Json.Truthy(first["errors"]))
         {
             Log.LogWarning("Retrying TournamentPhaseGroupSetsQuery sorted by CALL_ORDER instead of {SortType}", sortType);
             sortType = "CALL_ORDER";
@@ -353,7 +353,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             // Places players start.gg pairs after the phase group was loaded (swiss rounds)
             finalData["entrantIds"] = J.Array(seeds.Select(s => J.Get(s, "entrant.id") is { } e ? (JsonNode?)J.Py(e) : null));
             finalData["sets"] = StartGGConvert.BuildGraphSets(seeds, sets);
-            finalData["progressionsIn"] = seeds.Count(s => J.Truthy(J.Get(s, "progressionSource.originPhaseGroup.id")));
+            finalData["progressionsIn"] = seeds.Count(s => Json.Truthy(J.Get(s, "progressionSource.originPhaseGroup.id")));
             finalData["progressionsOut"] = progressionsOut switch { JsonArray a => a.Count, JsonObject o => o.Count, _ => 0 };
             // {set id: where its winner goes on to}
             var progressions = new JsonObject();
@@ -428,7 +428,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             finalResult = [];
             foreach (var (k, v) in newApi.Concat(oldApi)) finalResult[k] = J.C(v);
 
-            if (J.Truthy(oldApi["winnerProgression"]))
+            if (Json.Truthy(oldApi["winnerProgression"]))
             {
                 var names = Context.Locale.MatchNames;
                 var indicator = names.GetValueOrDefault((Json.Number(finalResult["round"]) ?? 0) < 0 ? "qualifier_losers_indicator" : "qualifier_winners_indicator");
@@ -440,12 +440,12 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
 
             var entrants = J.Or(newApi["entrants"], new JsonArray());
             finalResult["entrants"] = entrants;
-            var oldEntrants = J.Truthy(oldApi["entrants"]) ? oldApi["entrants"] as JsonArray ?? [] : [];
+            var oldEntrants = Json.Truthy(oldApi["entrants"]) ? oldApi["entrants"] as JsonArray ?? [] : [];
             for (var t = 0; t < oldEntrants.Count; t++)
             {
                 var team = oldEntrants[t] as JsonArray ?? [];
                 for (var p = 0; p < team.Count; p++)
-                    if (J.Truthy(J.Dict(team[p])["mains"]) && entrants is JsonArray e && t < e.Count && e[t] is JsonArray et
+                    if (Json.Truthy(J.Dict(team[p])["mains"]) && entrants is JsonArray e && t < e.Count && e[t] is JsonArray et
                         && p < et.Count && et[p] is JsonObject player)
                     {
                         player["mains"] = J.C(team[p]!["mains"]);
@@ -479,7 +479,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
     {
         var data = Gql("SetQuery", new() { ["id"] = J.C(setId), ["profile"] = !UseLocalPlayerData() }, Query("Set"));
         var set = J.Get(data, "data.set");
-        if (J.Truthy(set)) return ParseMatchDataNewApi(set);
+        if (Json.Truthy(set)) return ParseMatchDataNewApi(set);
         Log.LogError("start.gg sent no set {SetId}: {Errors}", J.Py(setId), Json.Serialize(data["errors"]));
         return [];
     }
@@ -523,7 +523,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
     public static (string Url, string Name) ParseStream(JsonNode? streamNode)
     {
         var stream = J.Dict(streamNode);
-        var name = J.Truthy(stream["streamName"]) ? J.Py(stream["streamName"]) : "";
+        var name = Json.Truthy(stream["streamName"]) ? J.Py(stream["streamName"]) : "";
         if (name == "") return ("", "");
         switch (J.Str(stream["streamSource"]))
         {
@@ -531,7 +531,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
                 return ("https://twitch.tv/" + name, name);
             case "YOUTUBE":
                 var channel = new[] { J.Str(stream["streamId"]), name }.FirstOrDefault(c => !string.IsNullOrEmpty(c) && YoutubeChannelId().IsMatch(c));
-                if (YoutubeChannelId().IsMatch(name) && J.Truthy(stream["shortName"])) name = J.Py(stream["shortName"]);
+                if (YoutubeChannelId().IsMatch(name) && Json.Truthy(stream["shortName"])) name = J.Py(stream["shortName"]);
                 return (channel is not null ? "https://youtube.com/channel/" + channel : "https://youtube.com/" + name, name);
             default:
                 return (name, name);
@@ -552,11 +552,11 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             var roundName = TranslateRoundName(J.Str(set["fullRoundText"]));
             if (J.Str(J.Get(set, "phaseGroup.phase.bracketType")) == "MATCHMAKING") roundName = "";
             var isPools = (Json.Number(J.Get(set, "phaseGroup.phase.groupCount")) ?? 0) > 1;
-            if (isPools) phaseName = (J.Truthy(phaseName) ? J.Py(phaseName) : "") + " - " + Group(J.Get(set, "phaseGroup.displayIdentifier"));
+            if (isPools) phaseName = (Json.Truthy(phaseName) ? J.Py(phaseName) : "") + " - " + Group(J.Get(set, "phaseGroup.displayIdentifier"));
             var (streamUrl, streamName) = ParseStream(set["stream"]);
 
             JsonNode? Name(JsonObject p) => p.Count > 0 && p["entrant"] is JsonObject e ? J.C(e.TryGetPropertyValue("name", out var n) ? n : "") : "";
-            JsonNode? Seed(JsonObject p) => p.Count > 0 && J.Truthy(p["entrant"]) ? J.C(J.Dict(p["entrant"])["initialSeedNum"]) : null;
+            JsonNode? Seed(JsonObject p) => p.Count > 0 && Json.Truthy(p["entrant"]) ? J.C(J.Dict(p["entrant"])["initialSeedNum"]) : null;
             var station = set.TryGetPropertyValue("station", out var st) ? st : new JsonObject();
             var setData = new JsonObject
             {
@@ -594,33 +594,33 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
                 {
                     var player = entrant["player"];
                     var playerData = new JsonObject();
-                    if (J.Truthy(player))
+                    if (Json.Truthy(player))
                     {
                         playerData["prefix"] = J.C(player!["prefix"]);
                         playerData["gamerTag"] = J.C(player["gamerTag"]);
                         playerData["name"] = J.C(player["name"]);
                     }
-                    if (J.Truthy(entrant["user"]) && entrant["user"] is JsonObject user)
+                    if (Json.Truthy(entrant["user"]) && entrant["user"] is JsonObject user)
                     {
                         StartGGConvert.ParseUserSocials(user, playerData);
-                        if (J.Truthy(user["genderPronoun"])) playerData["pronoun"] = J.C(user["genderPronoun"]);
+                        if (Json.Truthy(user["genderPronoun"])) playerData["pronoun"] = J.C(user["genderPronoun"]);
                         if (user["images"] is JsonArray { Count: > 0 } images) playerData["avatar"] = J.C(J.Dict(images[0])["url"]);
-                        if (J.Truthy(user["id"])) playerData["id"] = new JsonArray(J.C(J.Dict(player)["id"]), J.C(user["id"]));
-                        if (J.Truthy(user["location"]) && user["location"] is JsonObject location)
+                        if (Json.Truthy(user["id"])) playerData["id"] = new JsonArray(J.C(J.Dict(player)["id"]), J.C(user["id"]));
+                        if (Json.Truthy(user["location"]) && user["location"] is JsonObject location)
                         {
-                            if (J.Truthy(location["country"]) && StartGGConvert.CountryCode(Context.Countries, J.Py(location["country"])) is { } code)
+                            if (Json.Truthy(location["country"]) && StartGGConvert.CountryCode(Context.Countries, J.Py(location["country"])) is { } code)
                                 playerData["country_code"] = code;
-                            if (J.Truthy(location["state"])) playerData["state_code"] = J.C(location["state"]);
-                            else if (J.Truthy(location["city"]) && J.Truthy(playerData["country_code"])
+                            if (Json.Truthy(location["state"])) playerData["state_code"] = J.C(location["state"]);
+                            else if (Json.Truthy(location["city"]) && Json.Truthy(playerData["country_code"])
                                 && Context.Countries.FindState((string)playerData["country_code"]!, J.Py(location["city"])) is { Length: > 0 } state)
                                 playerData["state_code"] = state;
-                            if (J.Truthy(location["city"])) playerData["city"] = J.C(location["city"]);
+                            if (Json.Truthy(location["city"])) playerData["city"] = J.C(location["city"]);
                         }
                     }
                     if (!playerData.ContainsKey("id")) playerData["id"] = new JsonArray(J.C(J.Dict(player)["id"]), 0);
                     if (playerData["id"] is JsonArray { Count: > 0 } ids && ids[0] is not null)
                         playerData["seed"] = PlayerSeeds.TryGetValue(J.Py(ids[0]), out var knownSeed) ? J.C(knownSeed) : null;
-                    if (J.Truthy(setData[$"p{i + 1}_seed"])) playerData["seed"] = J.C(setData[$"p{i + 1}_seed"]);
+                    if (Json.Truthy(setData[$"p{i + 1}_seed"])) playerData["seed"] = J.C(setData[$"p{i + 1}_seed"]);
                     var standings = J.Dict(J.Get(slot, "entrant.standing.setRecordWithoutByes"));
                     playerData["wins"] = J.C(standings.TryGetPropertyValue("wins", out var w) ? w : "0");
                     playerData["losses"] = J.C(standings.TryGetPropertyValue("losses", out var l) ? l : "0");
@@ -647,9 +647,9 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
     {
         var phaseName = J.C(J.Get(set, "phaseGroup.phase.name"));
         if ((Json.Number(J.Get(set, "phaseGroup.phase.groupCount")) ?? 0) > 1)
-            phaseName = (J.Truthy(phaseName) ? J.Py(phaseName) : "") + " - " + Group(J.Get(set, "phaseGroup.displayIdentifier"));
-        var frt = J.Truthy(set["fullRoundText"]) ? J.Py(set["fullRoundText"]) : "";
-        var totalGames = J.Truthy(set["totalGames"]) ? set["totalGames"]!.DeepClone() : 0;
+            phaseName = (Json.Truthy(phaseName) ? J.Py(phaseName) : "") + " - " + Group(J.Get(set, "phaseGroup.displayIdentifier"));
+        var frt = Json.Truthy(set["fullRoundText"]) ? J.Py(set["fullRoundText"]) : "";
+        var totalGames = Json.Truthy(set["totalGames"]) ? set["totalGames"]!.DeepClone() : 0;
         var setEventSlug = J.Get(set, "event.slug", "");
         var setData = new JsonObject
         {
@@ -670,7 +670,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
         for (var teamIndex = 0; teamIndex < slots.Count; teamIndex++)
         {
             var entrant = J.Dict(slots[teamIndex])["entrant"];
-            if (!J.Truthy(entrant)) continue;
+            if (!Json.Truthy(entrant)) continue;
             var losers = frt.Contains("Gran") && (teamIndex == 1 || frt.Contains("Reset"));
             var e = J.Dict(entrant);
             var teamPlayers = new JsonObject();
@@ -685,7 +685,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             {
                 var playerData = ProcessEntrantData(participant);
                 if (UseLocalPlayerData()) FillFromLocalDB(playerData);
-                var playerName = J.Truthy(playerData["gamerTag"]) ? J.Py(playerData["gamerTag"]) : "";
+                var playerName = Json.Truthy(playerData["gamerTag"]) ? J.Py(playerData["gamerTag"]) : "";
                 var team = playerData.TryGetPropertyValue("prefix", out var prefix) ? prefix : "";
                 var countryCode = J.Str(playerData["country_code"]) ?? "";
                 var stateCode = J.Str(playerData["state_code"]) ?? "";
@@ -785,14 +785,14 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             Log.LogInformation("Stream queue loaded from StartGG");
             var eventSlug = J.Get(data, "data.event.slug", "");
             var finalData = new JsonObject();
-            if (!J.Truthy(J.Get(data, "data.event.tournament.streamQueue")))
+            if (!Json.Truthy(J.Get(data, "data.event.tournament.streamQueue")))
             {
                 Log.LogInformation("(No stream queue was found)");
                 return finalData;
             }
             foreach (var q in J.List(J.Get(data, "data.event.tournament.streamQueue")))
             {
-                var streamName = J.Truthy(J.Get(q, "stream.streamName")) ? J.Py(J.Get(q, "stream.streamName")) : "";
+                var streamName = Json.Truthy(J.Get(q, "stream.streamName")) ? J.Py(J.Get(q, "stream.streamName")) : "";
                 var queueData = new JsonObject();
                 foreach (var set in J.List(q["sets"]))
                 {
@@ -826,7 +826,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             var queues = J.List(J.Get(data, "data.event.tournament.streamQueue")).ToList();
             if (queues.Count > 0)
             {
-                var name = (J.Truthy(streamName) ? J.Str(streamName) ?? throw new InvalidOperationException("Not a stream name") : "").ToLowerInvariant();
+                var name = (Json.Truthy(streamName) ? J.Str(streamName) ?? throw new InvalidOperationException("Not a stream name") : "").ToLowerInvariant();
                 var queue = queues.FirstOrDefault(q => (J.Str(J.Get(q, "stream.streamName")) ?? "").ToLowerInvariant() == name);
                 if (queue is not null)
                     streamSet = J.C(J.List(queue["sets"]).FirstOrDefault(s => J.Eq(J.Get(s, "event.id"), eventId)));
@@ -865,11 +865,11 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
         try { data = Gql("StreamsStationsQuery", new() { ["eventSlug"] = EventSlug() }, Query("StreamsStations")); }
         catch (ProviderException e) { return Failed(e, new JsonObject { ["streams"] = new JsonArray(), ["stations"] = new JsonArray() }); }
         static bool Enabled(JsonNode s) => s["id"] is not null && s["enabled"]?.GetValueKind() != System.Text.Json.JsonValueKind.False;
-        var streams = J.List(J.Get(data, "data.event.tournament.streams")).Where(s => J.Truthy(s) && Enabled(s))
+        var streams = J.List(J.Get(data, "data.event.tournament.streams")).Where(s => Json.Truthy(s) && Enabled(s))
             .Select(s => new JsonObject { ["id"] = J.C(s["id"]), ["name"] = J.Or(s["streamName"], "") }).ToList();
         var streamNames = new Dictionary<string, JsonNode?>();
         foreach (var s in streams) streamNames.TryAdd(J.Py(s["id"]), s["name"]);
-        var stations = J.List(J.Get(data, "data.event.stations.nodes")).Where(s => J.Truthy(s) && Enabled(s))
+        var stations = J.List(J.Get(data, "data.event.stations.nodes")).Where(s => Json.Truthy(s) && Enabled(s))
             .Select(s => new JsonObject
             {
                 ["id"] = J.C(s["id"]),
@@ -916,7 +916,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             var setData = new JsonArray();
             foreach (var set in J.List(J.Get(data, "data.event.sets.nodes")))
             {
-                if (!J.Truthy(set["winnerId"]) || (set["slots"] as JsonArray)?.Count is not >= 2) continue;
+                if (!Json.Truthy(set["winnerId"]) || (set["slots"] as JsonArray)?.Count is not >= 2) continue;
                 var slot0 = J.Dict(set["slots"]![0]);
                 var slot1 = J.Dict(set["slots"]![1]);
                 static JsonObject FirstPlayer(JsonObject slot) => J.List(J.Get(slot, "entrant.participants")).FirstOrDefault() is { } p ? J.Dict(p["player"]) : [];
@@ -929,7 +929,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
                 chars.TryAdd(J.Py(entrant1), []);
                 foreach (var game in J.List(set["games"]))
                     foreach (var selection in J.List(game["selections"]))
-                        if (chars.TryGetValue(J.Py(J.Get(selection, "entrant.id")), out var list) && J.Truthy(selection["selectionValue"]))
+                        if (chars.TryGetValue(J.Py(J.Get(selection, "entrant.id")), out var list) && Json.Truthy(selection["selectionValue"]))
                             list.Add(selection["selectionValue"]);
 
                 // The focused player is in players[0], the opponent in players[1]
@@ -970,7 +970,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             var setData = new JsonArray();
             foreach (var set in J.List(J.Get(data, "data.event.sets.nodes")))
             {
-                if (!J.Truthy(set["winnerId"]) || (set["slots"] as JsonArray)?.Count is not >= 2) continue;
+                if (!Json.Truthy(set["winnerId"]) || (set["slots"] as JsonArray)?.Count is not >= 2) continue;
                 var slots = (JsonArray)set["slots"]!;
                 var p1 = J.Dict(slots[0]);
                 var p2 = J.Dict(slots[1]);
@@ -1001,7 +1001,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
                     var team = new JsonObject();
                     foreach (var participant in J.List(J.Get(slot, "entrant.participants")))
                     {
-                        var player = J.Truthy(participant["player"]) ? J.Dict(participant["player"]) : [];
+                        var player = Json.Truthy(participant["player"]) ? J.Dict(participant["player"]) : [];
                         var (countryCode, stateCode) = StartGGConvert.LocationCodes(J.Get(participant, "user.location"), Context.Countries);
                         team[(team.Count + 1).ToString()] = new JsonObject
                         {
@@ -1054,7 +1054,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
                 Query("PlayerTournamentHistory"));
             foreach (var standing in J.List(J.Get(data, "data.player.recentStandings")))
             {
-                if (!J.Truthy(standing["placement"])) continue;
+                if (!Json.Truthy(standing["placement"])) continue;
                 JsonObject? entry = null;
                 try { entry = ParseHistoryStanding(standing); }
                 catch (Exception e) { Log.LogError(e, "Tournament history"); }
@@ -1081,7 +1081,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
         }
         var tournament = J.Dict(ev["tournament"]);
         var picture = J.List(tournament["images"]).FirstOrDefault() is { } image ? J.C(J.Dict(image)["url"]) : null;
-        if (!J.Truthy(picture)) Log.LogInformation("No logo for {Tournament} - {Event}", J.Py(J.Or(tournament["name"], "?")), J.Py(J.Or(ev["name"], "?")));
+        if (!Json.Truthy(picture)) Log.LogInformation("No logo for {Tournament} - {Event}", J.Py(J.Or(tournament["name"], "?")), J.Py(J.Or(ev["name"], "?")));
         return new JsonObject
         {
             ["placement"] = J.C(standing["placement"]),
@@ -1102,7 +1102,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
         JsonObject data;
         try { data = Gql("SetDurationsQuery", new() { ["eventSlug"] = EventSlug(), ["perPage"] = count }, Query("SetDurations")); }
         catch (ProviderException e) { return Failed<JsonArray?>(e, []); }
-        return J.Array(J.List(J.Get(data, "data.event.sets.nodes")).Where(J.Truthy).Select(s => (JsonNode?)new JsonObject
+        return J.Array(J.List(J.Get(data, "data.event.sets.nodes")).Where(Json.Truthy).Select(s => (JsonNode?)new JsonObject
         {
             ["id"] = J.C(s["id"]),
             ["startedAt"] = J.C(s["startedAt"]),
@@ -1133,8 +1133,8 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             var seen = new HashSet<string>();
             foreach (var set in nodes.OfType<JsonObject>())
             {
-                if (!J.Truthy(set) || !seen.Add(J.Py(set["id"]))) continue;
-                var ev = J.Truthy(set["event"]) ? J.Dict(set["event"]) : [];
+                if (!Json.Truthy(set) || !seen.Add(J.Py(set["id"]))) continue;
+                var ev = Json.Truthy(set["event"]) ? J.Dict(set["event"]) : [];
                 if (J.Py(J.Get(ev, "videogame.id")) != J.Py(videogame)) continue;
                 if (ParseRecentSet(set, ev, pid1, pid2) is { } entry) recentSets.Add(entry);
             }
@@ -1158,7 +1158,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
     {
         var data = Gql("HeadToHeadQuery", new() { ["pid1"] = pid1, ["pid2"] = pid2, ["page"] = page, ["perPage"] = perPage }, Query("HeadToHead"));
         var sets = J.Get(data, "data.player.sets");
-        if (sets is null && J.Truthy(data["errors"]) && perPage > 1 && perPage % 2 == 0)
+        if (sets is null && Json.Truthy(data["errors"]) && perPage > 1 && perPage % 2 == 0)
         {
             var first = FetchHeadToHeadPage(pid1, pid2, page * 2 - 1, perPage / 2);
             var second = FetchHeadToHeadPage(pid1, pid2, page * 2, perPage / 2);
@@ -1176,7 +1176,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             // DQs
             if (Json.Number(set["entrant1Score"]) == -1 || Json.Number(set["entrant2Score"]) == -1) return null;
 
-            var entrantIds = (set["slots"] as JsonArray ?? []).Select(slot => J.Truthy(J.Get(slot, "entrant.id")) ? J.Py(J.Get(slot, "entrant.id")) : "").ToList();
+            var entrantIds = (set["slots"] as JsonArray ?? []).Select(slot => Json.Truthy(J.Get(slot, "entrant.id")) ? J.Py(J.Get(slot, "entrant.id")) : "").ToList();
             var (p1Entrant, p2Entrant) = (entrantIds[p1Slot], entrantIds[1 - p1Slot]);
             var winner = J.Py(set["winnerId"]) == p1Entrant ? 0 : 1;
             JsonNode?[] scores = [set["entrant1Score"], set["entrant2Score"]];
@@ -1190,8 +1190,8 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             foreach (var game in J.List(set["games"]))
                 foreach (var selection in J.List(game["selections"]))
                 {
-                    var eid = J.Truthy(J.Get(selection, "entrant.id")) ? J.Py(J.Get(selection, "entrant.id")) : "";
-                    if (chars.TryGetValue(eid, out var list) && J.Truthy(selection["selectionValue"])) list.Add(selection["selectionValue"]);
+                    var eid = Json.Truthy(J.Get(selection, "entrant.id")) ? J.Py(J.Get(selection, "entrant.id")) : "";
+                    if (chars.TryGetValue(eid, out var list) && Json.Truthy(selection["selectionValue"])) list.Add(selection["selectionValue"]);
                 }
 
             return new JsonObject
@@ -1265,11 +1265,11 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
         if (Context.GetSavedPlayer(tag) is { } saved)
         {
             foreach (var field in LocalProfileFields)
-                if (J.Truthy(saved[field]) && !J.Truthy(playerData[field])) playerData[field] = J.C(saved[field]);
+                if (Json.Truthy(saved[field]) && !Json.Truthy(playerData[field])) playerData[field] = J.C(saved[field]);
             return playerData;
         }
         var userId = playerData["id"] is JsonArray { Count: > 1 } ids ? ids[1] : null;
-        if (J.Truthy(userId) && GetUserProfile(userId!) is { Count: > 0 } profile)
+        if (Json.Truthy(userId) && GetUserProfile(userId!) is { Count: > 0 } profile)
         {
             foreach (var (k, v) in profile) playerData[k] = J.C(v);
             var player = new JsonObject { ["prefix"] = J.C(playerData["prefix"]), ["gamerTag"] = J.C(playerData["gamerTag"]) };
@@ -1292,11 +1292,11 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             return null;
         }
         var user = J.Get(data, "data.user");
-        if (!J.Truthy(user)) return data.Count == 0 || J.Truthy(data["errors"]) ? null : [];
+        if (!Json.Truthy(user)) return data.Count == 0 || Json.Truthy(data["errors"]) ? null : [];
         var parsed = ProcessEntrantData(new JsonObject { ["player"] = new JsonObject(), ["user"] = J.C(user) });
         var profile = new JsonObject();
         foreach (var field in LocalProfileFields)
-            if (J.Truthy(parsed[field])) profile[field] = J.C(parsed[field]);
+            if (Json.Truthy(parsed[field])) profile[field] = J.C(parsed[field]);
         _profileCache[J.Py(userId)] = profile;
         return (JsonObject)profile.DeepClone();
     }
@@ -1307,12 +1307,12 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
     /// background).</summary>
     public override JsonObject EnrichPlayerData(JsonObject playerData, bool blocking = true)
     {
-        if (playerData.Count == 0 || J.Truthy(playerData["mains"]) || MainsKey(playerData) is not StartGGMainsKey key) return playerData;
+        if (playerData.Count == 0 || Json.Truthy(playerData["mains"]) || MainsKey(playerData) is not StartGGMainsKey key) return playerData;
         JsonObject? mains;
         if (_mainsCache.TryGetValue(key, out var cached)) mains = cached;
         else if (!blocking) return playerData;
         else mains = FetchMains(key);
-        if (J.Truthy(mains)) playerData["mains"] = J.C(mains);
+        if (Json.Truthy(mains)) playerData["mains"] = J.C(mains);
         return playerData;
     }
 
@@ -1348,7 +1348,7 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
     /// "try again".</summary>
     JsonObject? FetchUserMains(string? slug, JsonNode? videogameId)
     {
-        if (string.IsNullOrEmpty(slug) || !J.Truthy(videogameId)) return [];
+        if (string.IsNullOrEmpty(slug) || !Json.Truthy(videogameId)) return [];
         JsonObject data;
         try { data = Gql("UserMainsQuery", new() { ["userSlug"] = slug, ["videogameId"] = J.C(videogameId) }, Query("UserMains")); }
         catch (ProviderException e)
@@ -1356,11 +1356,11 @@ public sealed partial class StartGGDataProvider(string url, IProviderContext con
             Log.LogError("{Error}", e.ToString());
             return null;
         }
-        if (J.Truthy(data["errors"]) || !J.Truthy(data["data"])) return null;
+        if (Json.Truthy(data["errors"]) || !Json.Truthy(data["data"])) return null;
         var player = J.Get(data, "data.user.player");
-        if (!J.Truthy(player)) return [];
+        if (!Json.Truthy(player)) return [];
         var startggMains = ProcessEntrantData(new JsonObject { ["player"] = J.C(player) })["startggMains"] as JsonArray ?? [];
-        if (!J.Truthy(Games.SelectedGame["codename"])) return [];
+        if (!Json.Truthy(Games.SelectedGame["codename"])) return [];
         var mains = J.Array(startggMains.Select(m => J.Id(m![0]) is { } id ? Games.GetCharacterFromStartGGId(id) : null)
             .Where(c => c is not null).Select(c => (JsonNode?)new JsonArray(c!.Value.Key)));
         return mains.Count > 0 ? new JsonObject { [J.Py(Games.SelectedGame["codename"])] = mains } : [];

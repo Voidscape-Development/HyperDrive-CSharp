@@ -26,7 +26,7 @@ public sealed class StatsUtil(int scoreboardNumber, StateManager state, Tourname
             var p1 = state.Get($"{Score}.team.1.player.1.id");
             var p2 = state.Get($"{Score}.team.2.player.1.id");
             var videogame = state.Get("provider_videogame.id");
-            if (J.Truthy(p1) && J.Truthy(p2) && Json.Serialize(p1) != Json.Serialize(p2) && J.Truthy(videogame))
+            if (Json.Truthy(p1) && Json.Truthy(p2) && Json.Serialize(p1) != Json.Serialize(p2) && Json.Truthy(videogame))
             {
                 state.Set($"{Score}.recent_sets", new JsonObject { ["state"] = "loading", ["sets"] = new JsonArray() });
                 manager.GetRecentSets(UpdateRecentSets, p1!, p2!, videogame);
@@ -57,7 +57,7 @@ public sealed class StatsUtil(int scoreboardNumber, StateManager state, Tourname
     {
         if (!singles()) return;
         var id = state.Get($"{Score}.team.{player}.player.1.id");
-        if (J.Truthy(id)) manager.GetLastSets(UpdateLastSets, id, player.ToString(CultureInfo.InvariantCulture));
+        if (Json.Truthy(id)) manager.GetLastSets(UpdateLastSets, id, player.ToString(CultureInfo.InvariantCulture));
         else state.Set($"{Score}.last_sets.{player}", new JsonObject());
     }
 
@@ -103,7 +103,7 @@ public sealed class StatsUtil(int scoreboardNumber, StateManager state, Tourname
     {
         if (!Stats) return;
         var id = state.Get($"{Score}.team.{player}.player.1.id");
-        if (J.Truthy(id))
+        if (Json.Truthy(id))
             manager.GetPlayerHistoryStandings(UpdateHistorySets, id, player.ToString(CultureInfo.InvariantCulture), state.Get("provider_videogame.id"));
         else state.Set($"{Score}.history_sets.{player}", new JsonObject());
     }
@@ -147,7 +147,7 @@ public sealed class StatsUtil(int scoreboardNumber, StateManager state, Tourname
         var bracketType = (string?)(state.Get("score.bracket_type", "DOUBLE_ELIMINATION") as JsonValue);
         var p1 = state.Get($"{Score}.team.1.player.1.seed");
         var p2 = state.Get($"{Score}.team.2.player.1.seed");
-        if (J.Truthy(p1) && J.Truthy(p2) && SeedPerformance.ToInt(p1) is { } s1 && SeedPerformance.ToInt(p2) is { } s2)
+        if (Json.Truthy(p1) && Json.Truthy(p2) && SeedPerformance.ToInt(p1) is { } s1 && SeedPerformance.ToInt(p2) is { } s2)
             state.Set($"{Score}.upset_factor", Math.Abs(CalculatePlacementMath(bracketType, s1) - CalculatePlacementMath(bracketType, s2)));
     }
 

@@ -6,7 +6,6 @@ using HyperDrive.Core.Help;
 using HyperDrive.Core.Helpers;
 using HyperDrive.Core.Locale;
 using HyperDrive.Core.Players;
-using HyperDrive.Core.Reporting;
 using HyperDrive.Core.Tournament;
 using HyperDrive.Server;
 using Microsoft.Extensions.Logging;

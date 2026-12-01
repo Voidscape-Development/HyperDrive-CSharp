@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
-using Avalonia.Threading;
-using HyperDrive.App.Panels.Stage;
 using HyperDrive.App.Services;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels.Commentary;
 
@@ -42,21 +41,15 @@ public sealed class Commentators
         SetCount(2);
         SetCharacters(1);
         // A seed set by hand in the seed editor shows on the commentator it's for, as on the scoreboard
-        app.Seeds.SeedChanged += tag => OnUi(() =>
+        app.Seeds.SeedChanged += tag => Py.OnUi(() =>
         {
             foreach (var c in _all) c.SeedOverrideChanged(tag);
         });
-        app.Games.GameLoaded += () => OnUi(() =>
+        app.Games.GameLoaded += () => Py.OnUi(() =>
         {
             foreach (var c in _all) c.ReloadCharacters();
             SetDefaultsFromAssets();
         });
-    }
-
-    static void OnUi(Action action)
-    {
-        if (Dispatcher.UIThread.CheckAccess()) action();
-        else Dispatcher.UIThread.Post(action);
     }
 
     /// <summary>Commentators were added or removed, or an option changed.</summary>
@@ -94,7 +87,7 @@ public sealed class Commentators
 
     /// <summary>The game's characters per player, from its defaults.</summary>
     void SetDefaultsFromAssets() =>
-        SetCharacters(Rulesets.Truthy(_app.State.Get("game.defaults")) && Core.Json.Number(_app.State.Get("game.defaults.characters_per_player")) is { } n ? (int)n : 1);
+        SetCharacters(Json.Truthy(_app.State.Get("game.defaults")) && Core.Json.Number(_app.State.Get("game.defaults.characters_per_player")) is { } n ? (int)n : 1);
 
     /// <summary>Commentator index (from 0), added when there aren't that many.</summary>
     public Commentator At(int index)

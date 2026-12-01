@@ -1,59 +1,8 @@
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels.Scoreboard;
-
-/// <summary>Python's ways with values, for the JSON-shaped data the scoreboard handles.</summary>
-public static class Py
-{
-    /// <summary>null, false, 0, "" and empty lists and objects are false.</summary>
-    public static bool Truthy(JsonNode? node) => node switch
-    {
-        null => false,
-        JsonObject o => o.Count > 0,
-        JsonArray a => a.Count > 0,
-        JsonValue v => v.GetValueKind() switch
-        {
-            JsonValueKind.False or JsonValueKind.Null => false,
-            JsonValueKind.String => v.GetValue<string>() != "",
-            JsonValueKind.Number => Json.Number(v) != 0,
-            _ => true,
-        },
-        _ => true,
-    };
-
-    /// <summary>A string value, "" for anything else.</summary>
-    public static string Text(JsonNode? node) => node is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : "";
-
-    /// <summary>str() of a value, "" for null.</summary>
-    public static string Str(JsonNode? node) => node is null ? "" : Json.PyText(node);
-
-    /// <summary>A whole number, from a number or a numeric string.</summary>
-    public static int? Int(JsonNode? node) => Json.Number(node) is { } n ? (int)n
-        : int.TryParse(Text(node), NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) ? i : null;
-
-    public static bool? Bool(JsonNode? node) => node is JsonValue v && v.GetValueKind() is JsonValueKind.True or JsonValueKind.False
-        ? v.GetValue<bool>() : node is null ? null : Truthy(node);
-
-    /// <summary>Python's ==: 5 and 5.0 are the same, 5 and "5" aren't.</summary>
-    public static bool Same(JsonNode? a, JsonNode? b) =>
-        Json.Number(a) is { } x && Json.Number(b) is { } y ? x == y : Json.SameValue(a, b);
-
-    /// <summary>str(a) == str(b), None for null.</summary>
-    public static bool SameText(JsonNode? a, JsonNode? b) => Json.PyText(a) == Json.PyText(b);
-
-    /// <summary>"{0}" in a translated text.</summary>
-    public static string Format(string text, params object?[] values)
-    {
-        for (var i = 0; i < values.Length; i++)
-            text = text.Replace("{" + i.ToString(CultureInfo.InvariantCulture) + "}", Convert.ToString(values[i], CultureInfo.InvariantCulture));
-        return text;
-    }
-
-    public static string App(string text, params object?[] values) => Format(Tr.App(text), values);
-}
 
 /// <summary>
 /// What the set list, the tracking bar and the stream/station picker show of a set
@@ -115,7 +64,7 @@ public static class SetInfo
     static string PathOf(string url) => Parse(url)?.AbsolutePath.Trim('/') ?? "";
 
     /// <summary>The name the provider gives the set's stream, else the one in its address.</summary>
-    public static string SetStreamName(JsonObject s) => Py.Truthy(s["stream_name"]) ? Py.Str(s["stream_name"]) : StreamName(Py.Text(s["stream"]));
+    public static string SetStreamName(JsonObject s) => Json.Truthy(s["stream_name"]) ? Py.Str(s["stream_name"]) : StreamName(Py.Text(s["stream"]));
 
     static readonly (string Platform, string[] Hosts)[] Platforms =
         [("twitch", ["twitch.tv"]), ("youtube", ["youtube.com", "youtu.be"]), ("kick", ["kick.com"])];
@@ -142,7 +91,7 @@ public static class SetInfo
         return members;
     }
 
-    public static bool HasEmptySlot(JsonObject s) => !Py.Truthy(s["p1_name"]) || !Py.Truthy(s["p2_name"]);
+    public static bool HasEmptySlot(JsonObject s) => !Json.Truthy(s["p1_name"]) || !Json.Truthy(s["p2_name"]);
 
     public static string SearchText(JsonObject s) => string.Join(" ",
         [Py.Str(s["p1_name"]), Py.Str(s["p2_name"]), .. TeamMembers(s), Py.Str(s["round_name"]), Py.Str(s["tournament_phase"]),
@@ -156,7 +105,7 @@ public static class SetInfo
         var stations = list.Select(StationText).Where(s => s != "").Distinct()
             .OrderBy(s => !s.All(char.IsDigit)).ThenBy(s => s.All(char.IsDigit) && s.Length < 10 ? int.Parse(s, CultureInfo.InvariantCulture) : 0)
             .ThenBy(s => s, StringComparer.Ordinal).ToList();
-        var phases = list.Where(s => Py.Truthy(s["tournament_phase"])).Select(s => Py.Str(s["tournament_phase"])).Distinct().ToList();
+        var phases = list.Where(s => Json.Truthy(s["tournament_phase"])).Select(s => Py.Str(s["tournament_phase"])).Distinct().ToList();
         return (streams, stations, phases);
     }
 
@@ -214,16 +163,16 @@ public static class SetInfo
                 var name = Py.Str(team["teamName"]);
                 if (name == "")
                     name = string.Join(" / ", (team["player"] as JsonObject ?? []).Select(p =>
-                        Py.Truthy(p.Value?["mergedName"]) ? Py.Str(p.Value?["mergedName"]) : Py.Str(p.Value?["name"])).Where(n => n != ""));
+                        Json.Truthy(p.Value?["mergedName"]) ? Py.Str(p.Value?["mergedName"]) : Py.Str(p.Value?["name"])).Where(n => n != ""));
                 return name == "" ? tbd : name;
             })];
         else
-            names = [Py.Truthy(s["p1_name"]) ? Py.Str(s["p1_name"]) : tbd, Py.Truthy(s["p2_name"]) ? Py.Str(s["p2_name"]) : tbd];
+            names = [Json.Truthy(s["p1_name"]) ? Py.Str(s["p1_name"]) : tbd, Json.Truthy(s["p2_name"]) ? Py.Str(s["p2_name"]) : tbd];
         return $"{names[0]} {Tr.App("vs")} {names[1]}";
     }
 
     public static string SetRound(JsonObject s) => string.Join(" · ", (s.ContainsKey("team")
-        ? new[] { s["match"], s["phase"] } : [s["round_name"], s["tournament_phase"]]).Where(Py.Truthy).Select(Py.Str));
+        ? new[] { s["match"], s["phase"] } : [s["round_name"], s["tournament_phase"]]).Where(Json.Truthy).Select(Py.Str));
 
     public static string SetLine(JsonObject s) => string.Join(" · ", new[] { SetTitle(s), SetRound(s) }.Where(p => p != ""));
 

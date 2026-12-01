@@ -146,7 +146,7 @@ public sealed class TournamentDataManager
     /// <summary>Loads the event of last time.</summary>
     public void UiMounted()
     {
-        if (J.Truthy(_settings.Get("TOURNAMENT_URL")))
+        if (Json.Truthy(_settings.Get("TOURNAMENT_URL")))
             SetTournament((string?)_settings.Get("TOURNAMENT_URL"), initialLoading: true);
     }
 
@@ -271,7 +271,7 @@ public sealed class TournamentDataManager
     public void SetGameFromProvider()
     {
         var provider = Provider;
-        if (provider is null || !J.Truthy(provider.Videogame) || _games is null) return;
+        if (provider is null || !Json.Truthy(provider.Videogame) || _games is null) return;
         // The provider's videogame ids are start.gg's or IGDB's
         long? number = Json.Number(provider.Videogame) is { } n ? (long)n
             : long.TryParse(Json.PyText(provider.Videogame), out var parsed) ? parsed : null;
@@ -309,7 +309,7 @@ public sealed class TournamentDataManager
             _log.LogError("Unsupported provider...");
             return null;
         }
-        if (provider.ApiKeySetting is { } setting && !J.Truthy(_settings.Get(setting)))
+        if (provider.ApiKeySetting is { } setting && !Json.Truthy(_settings.Get(setting)))
         {
             _log.LogError("{Name} API key not set", provider.Name);
             ApiKeyMissing?.Invoke(provider.Name, provider.ApiKeyMissing is null ? null : Tr(provider.ApiKeyMissing), provider.ApiKeyUrl);
@@ -415,7 +415,7 @@ public sealed class TournamentDataManager
         {
             lock (_lock) _loaded.Add("tournament");
             // The event's game first, as the layouts' game comes with it
-            if (J.Truthy(result.Videogame)) GameChanged(result.Videogame!);
+            if (Json.Truthy(result.Videogame)) GameChanged(result.Videogame!);
             var data = result.Data?.DeepClone().AsObject() ?? [];
             data["initial_load"] = initialLoading;
             TournamentDataUpdated?.Invoke(data);
@@ -482,7 +482,7 @@ public sealed class TournamentDataManager
         var provider = Provider;
         if (provider is null) return playerData;
         playerData = provider.EnrichPlayerData(playerData, blocking) ?? playerData;
-        if (!blocking && !J.Truthy(playerData["mains"])) MainsFor(provider)?.Queue(playerData);
+        if (!blocking && !Json.Truthy(playerData["mains"])) MainsFor(provider)?.Queue(playerData);
         return playerData;
     }
 
@@ -681,7 +681,7 @@ public sealed class TournamentDataManager
         // Only once its sets were fetched, so a failed fetch is tried again at the next update
         if (queue is not null) scoreboard.StationQueueCache.UpdateQueue(result["ids"] as JsonArray);
 
-        var stationSet = J.Truthy(result["set"]) && result["set"] is JsonObject set ? set.DeepClone().AsObject() : [];
+        var stationSet = Json.Truthy(result["set"]) && result["set"] is JsonObject set ? set.DeepClone().AsObject() : [];
         stationSet["auto_update"] = station["type"]?.DeepClone();
         scoreboard.NewSetSelected(stationSet);
 
@@ -746,7 +746,7 @@ public sealed class TournamentDataManager
         var interval = (int)(Json.Number(_settings.Get("general.completed_sets_pull_interval")) ?? Scheduler.CompletedSetsDefaultIntervalSecs);
         scheduler.Register(CompletedSetsJob, PullCompletedSets, interval * 1000, Scheduler.CompletedSetsMinIntervalSecs * 1000);
         // No event is loaded yet, so the first pull happens when it is
-        if (J.Truthy(_settings.Get("general.completed_sets_auto_pull"))) scheduler.Start(CompletedSetsJob);
+        if (Json.Truthy(_settings.Get("general.completed_sets_auto_pull"))) scheduler.Start(CompletedSetsJob);
         TournamentChanged += () =>
         {
             if (scheduler.IsEnabled(CompletedSetsJob)) scheduler.TriggerNow(CompletedSetsJob);

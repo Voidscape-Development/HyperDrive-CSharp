@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using HyperDrive.App.Services;
 using HyperDrive.Core.Helpers;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels;
 
@@ -54,7 +55,7 @@ public sealed class ResultsWindow : Window
         for (var i = 0; i < Checkboxes.Length; i++)
         {
             var (key, text) = Checkboxes[i];
-            var box = new CheckBox { Content = Tr.App(text), IsChecked = Py.Truthy(_options[key]) };
+            var box = new CheckBox { Content = Tr.App(text), IsChecked = Json.Truthy(_options[key]) };
             box.IsCheckedChanged += (_, _) => Set(key, box.IsChecked == true);
             if (grid.RowDefinitions.Count <= i / 2) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             Grid.SetRow(box, i / 2);

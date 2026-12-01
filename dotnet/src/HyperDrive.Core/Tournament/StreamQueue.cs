@@ -32,11 +32,11 @@ public sealed class StreamConfig(string name, bool manual = false)
         ["scoreboard"] = Scoreboard?.DeepClone(),
     };
 
-    public static StreamConfig FromJson(JsonObject data) => new((string?)data["name"] ?? "", Brackets.BracketMatch.Truthy(data["manual"]))
+    public static StreamConfig FromJson(JsonObject data) => new((string?)data["name"] ?? "", Json.Truthy(data["manual"]))
     {
         Order = [.. (data["order"] as JsonArray ?? []).Select(Json.PyText)],
         Hidden = [.. (data["hidden"] as JsonArray ?? []).Select(Json.PyText)],
-        Added = [.. (data["added"] as JsonArray ?? []).OfType<JsonObject>().Where(a => Brackets.BracketMatch.Truthy(a["key"])).Select(a => (JsonObject)a.DeepClone())],
+        Added = [.. (data["added"] as JsonArray ?? []).OfType<JsonObject>().Where(a => Json.Truthy(a["key"])).Select(a => (JsonObject)a.DeepClone())],
         Scoreboard = data["scoreboard"]?.DeepClone(),
     };
 }
@@ -355,9 +355,9 @@ public sealed class StreamQueueModel
         var model = new StreamQueueModel
         {
             Streams = [.. (data["streams"] as JsonArray ?? []).OfType<JsonObject>()
-                .Where(s => Brackets.BracketMatch.Truthy(s["name"])).Select(StreamConfig.FromJson)],
+                .Where(s => Json.Truthy(s["name"])).Select(StreamConfig.FromJson)],
             RemovedStreams = [.. (data["removedStreams"] as JsonArray ?? []).Select(Json.PyText)],
-            AutoAddStreams = !data.ContainsKey("autoAddStreams") || Brackets.BracketMatch.Truthy(data["autoAddStreams"]),
+            AutoAddStreams = !data.ContainsKey("autoAddStreams") || Json.Truthy(data["autoAddStreams"]),
         };
         if (data["afterSet"] is JsonValue v && v.TryGetValue(out string? afterSet) && afterSet is AfterSetNothing or AfterSetLoadNext or AfterSetAsk)
             model.AfterSet = afterSet;

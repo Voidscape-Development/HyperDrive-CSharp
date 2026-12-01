@@ -245,15 +245,15 @@ public sealed class StartGGClient
             if (status != 200) throw ProviderErrors.FromHttpStatus(status, $"start.gg {name} returned {status}");
             throw new ProviderException($"start.gg {name} returned {kind}");
         }
-        if (status != 200 && !(GraphQLErrorStatusCodes.Contains(status) && J.Truthy(body["errors"])))
+        if (status != 200 && !(GraphQLErrorStatusCodes.Contains(status) && Json.Truthy(body["errors"])))
         {
-            var message = J.Truthy(body["message"]) ? Json.PyText(body["message"]) : J.Truthy(body["errors"]) ? Json.PyText(body["errors"]) : "";
+            var message = Json.Truthy(body["message"]) ? Json.PyText(body["message"]) : Json.Truthy(body["errors"]) ? Json.PyText(body["errors"]) : "";
             throw ProviderErrors.FromHttpStatus(status, $"start.gg {name} returned {status} {message}".Trim(), body,
                 status == 429 ? RetryAfter(headers, null) : null);
         }
         // GraphQL errors (e.g. the complexity cap) come back as a 200, so they'd otherwise look
         // like an empty result
-        if (J.Truthy(body["errors"])) _log.LogWarning("start.gg {Name} returned errors: {Errors}", name, Json.Serialize(body["errors"]));
+        if (Json.Truthy(body["errors"])) _log.LogWarning("start.gg {Name} returned errors: {Errors}", name, Json.Serialize(body["errors"]));
         return body;
     }
 

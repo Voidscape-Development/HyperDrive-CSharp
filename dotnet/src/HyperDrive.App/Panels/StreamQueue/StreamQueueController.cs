@@ -268,7 +268,7 @@ public sealed class StreamQueueController
                         ["data"] = new JsonObject { ["gamerTag"] = Json.PyText(player?["name"] ?? "") },
                     });
             }
-            if (Truthy(data["match"])) scoreboard.ChangeSetData(new JsonObject { ["round_name"] = data["match"]!.DeepClone() });
+            if (Json.Truthy(data["match"])) scoreboard.ChangeSetData(new JsonObject { ["round_name"] = data["match"]!.DeepClone() });
         }
         Dispatcher.UIThread.Post(Export);
     }
@@ -331,9 +331,9 @@ public sealed class StreamQueueController
         foreach (var key in new[] { "1", "2" })
         {
             var team = JsonPath.Get(data, $"team.{key}") as JsonObject ?? [];
-            var name = Truthy(team["teamName"]) ? Json.PyText(team["teamName"]) : string.Join(" / ",
-                (team["player"] as JsonObject ?? []).Select(p => p.Value?["mergedName"] is { } m && Truthy(m) ? Json.PyText(m)
-                    : p.Value?["name"] is { } n && Truthy(n) ? Json.PyText(n) : "").Where(n => n != ""));
+            var name = Json.Truthy(team["teamName"]) ? Json.PyText(team["teamName"]) : string.Join(" / ",
+                (team["player"] as JsonObject ?? []).Select(p => p.Value?["mergedName"] is { } m && Json.Truthy(m) ? Json.PyText(m)
+                    : p.Value?["name"] is { } n && Json.Truthy(n) ? Json.PyText(n) : "").Where(n => n != ""));
             names.Add(name != "" ? name : Tr.App("TBD"));
         }
         return string.Format(Tr.App("{0} vs {1}"), names[0], names[1]);
@@ -351,13 +351,4 @@ public sealed class StreamQueueController
         : minutes == 0 ? Tr.App("Now")
         : string.Format(Tr.App("~{0} min ({1})"), minutes, DateTimeOffset.FromUnixTimeSeconds(eta.Value).ToLocalTime().ToString("HH:mm"));
 
-    /// <summary>Python's bool() of a name or a number.</summary>
-    static bool Truthy(JsonNode? node) => node switch
-    {
-        null => false,
-        JsonValue v when v.GetValueKind() == System.Text.Json.JsonValueKind.String => v.GetValue<string>() != "",
-        JsonValue v when v.GetValueKind() == System.Text.Json.JsonValueKind.False => false,
-        JsonValue v when Json.Number(v) is { } n => n != 0,
-        _ => true,
-    };
 }

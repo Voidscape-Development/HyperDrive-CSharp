@@ -244,7 +244,7 @@ public sealed class BracketChannels
         Current = Channel(current) is not null ? current : MainChannel;
     }
 
-    static bool BracketMatchTruthy(JsonNode? node) => Py.Truthy(node);
+    static bool BracketMatchTruthy(JsonNode? node) => Json.Truthy(node);
 
     /// <summary>The side mode's sides' names, for its label on stream.</summary>
     public Dictionary<string, string> SideNames() => new()

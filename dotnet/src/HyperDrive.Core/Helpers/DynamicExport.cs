@@ -51,7 +51,7 @@ public sealed class DynamicExport(MediaHelper media, SponsorHelper sponsors, Set
     // SETUP
     // =====================================================
     /// <summary>Custom data is exported. Avatars and sponsor logos always are.</summary>
-    public bool Enabled() => Tournament.J.Truthy(settings.Get(Setting, (JsonNode?)true));
+    public bool Enabled() => Json.Truthy(settings.Get(Setting, (JsonNode?)true));
 
     /// <summary>Starts checking the people's files for changes.</summary>
     public void Start()

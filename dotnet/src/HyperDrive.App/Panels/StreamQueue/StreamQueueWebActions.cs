@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperDrive.App.Panels;
-using HyperDrive.Core.Tournament;
 using HyperDrive.Server;
 
 namespace HyperDrive.App.Web;

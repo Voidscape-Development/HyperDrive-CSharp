@@ -64,8 +64,8 @@ public sealed class BracketPhase(string id, string name = "", string type = Doub
         {
             SeedSources = [.. (data["seedSources"] as JsonArray ?? []).Select(s => s?.DeepClone() as JsonObject)],
             LosersSeedCount = Int(data["losersSeedCount"]),
-            GrandFinalReset = !data.ContainsKey("grandFinalReset") || BracketMatch.Truthy(data["grandFinalReset"]),
-            ThirdPlace = BracketMatch.Truthy(data["thirdPlace"]),
+            GrandFinalReset = !data.ContainsKey("grandFinalReset") || Json.Truthy(data["grandFinalReset"]),
+            ThirdPlace = Json.Truthy(data["thirdPlace"]),
             ProgressionsOut = Int(data["progressionsOut"]),
             SwissRounds = Int(data["swissRounds"]),
             ProviderPhaseGroupId = data["providerPhaseGroupId"]?.DeepClone(),

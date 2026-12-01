@@ -176,13 +176,13 @@ public partial class TournamentEventLookup(string root, StartGGClient? client = 
             {
                 ["name"] = ev["name"]?.DeepClone() ?? "",
                 ["url"] = NormalizeEventURL(StartGGHttp.SiteUrl + ((string?)ev["slug"] ?? "")),
-                ["numEntrants"] = J.Truthy(ev["numEntrants"]) ? ev["numEntrants"]!.DeepClone() : 0,
-                ["game"] = J.Truthy(game["displayName"]) ? game["displayName"]!.DeepClone()
-                    : J.Truthy(game["name"]) ? game["name"]!.DeepClone() : "",
+                ["numEntrants"] = Json.Truthy(ev["numEntrants"]) ? ev["numEntrants"]!.DeepClone() : 0,
+                ["game"] = Json.Truthy(game["displayName"]) ? game["displayName"]!.DeepClone()
+                    : Json.Truthy(game["name"]) ? game["name"]!.DeepClone() : "",
                 ["gameId"] = game["id"]?.DeepClone(),
                 ["startAt"] = ev["startAt"]?.DeepClone(),
                 ["state"] = States.GetValueOrDefault(J.Str(ev["state"]) ?? "", StateUpcoming),
-                ["location"] = J.Truthy(ev["isOnline"]) ? "online" : "offline",
+                ["location"] = Json.Truthy(ev["isOnline"]) ? "online" : "offline",
             });
         }
         return new JsonObject

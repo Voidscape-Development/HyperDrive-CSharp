@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using HyperDrive.Core.Locale;
-using static HyperDrive.Core.Tournament.J;
 
 namespace HyperDrive.Core.Helpers;
 
@@ -139,7 +138,7 @@ public sealed partial class AltText(SettingsManager settings, StateManager? stat
 
     public static string FormatSeed(JsonNode? seed)
     {
-        if (!Truthy(seed)) return "";
+        if (!Json.Truthy(seed)) return "";
         int? value = Json.Number(seed) is { } n ? (int)n
             : seed is JsonValue v && v.TryGetValue(out string? s) && int.TryParse(s.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var i) ? i
             : seed is JsonValue b && b.TryGetValue(out bool t) ? (t ? 1 : 0) : null;
@@ -147,7 +146,7 @@ public sealed partial class AltText(SettingsManager settings, StateManager? stat
     }
 
     // Python's str(value or "")
-    static string Str(JsonNode? node) => Truthy(node) ? Json.PyText(node) : "";
+    static string Str(JsonNode? node) => Json.Truthy(node) ? Json.PyText(node) : "";
 
     /// <summary>The values the text is made of, from program_state.json's data.</summary>
     public static (Dictionary<string, string> General, List<Entry> Entries) CollectData(
@@ -155,9 +154,9 @@ public sealed partial class AltText(SettingsManager settings, StateManager? stat
     {
         var info = data["tournamentInfo"] as JsonObject ?? [];
         var commentators = (data["commentary"] as JsonObject ?? [])
-            .Select(c => (c.Value as JsonObject)?["mergedName"]).Where(Truthy).Select(Json.PyText);
+            .Select(c => (c.Value as JsonObject)?["mergedName"]).Where(Json.Truthy).Select(Json.PyText);
         var tournament = Str(info["tournamentName"]);
-        if (bracketLink == "" && Truthy(info["shortLink"])) bracketLink = $"https://start.gg/{Json.PyText(info["shortLink"])}";
+        if (bracketLink == "" && Json.Truthy(info["shortLink"])) bracketLink = $"https://start.gg/{Json.PyText(info["shortLink"])}";
 
         var general = new Dictionary<string, string>
         {
@@ -179,15 +178,15 @@ public sealed partial class AltText(SettingsManager settings, StateManager? stat
             foreach (var (_, playerNode) in slot["player"] as JsonObject ?? [])
             {
                 var player = playerNode as JsonObject ?? [];
-                if (!Truthy(player["mergedName"])) continue;
+                if (!Json.Truthy(player["mergedName"])) continue;
                 List<string> characters = [], variants = [];
                 foreach (var (_, character) in player["character"] as JsonObject ?? [])
                 {
                     var name = (character as JsonObject)?["name"];
-                    if (!Truthy(name)) continue;
+                    if (!Json.Truthy(name)) continue;
                     characters.Add(Json.PyText(name));
                     var variant = ((character as JsonObject)?["variant"] as JsonObject)?["name"];
-                    variants.Add(Truthy(variant) ? $"{Json.PyText(name)} - {Json.PyText(variant)}" : Json.PyText(name));
+                    variants.Add(Json.Truthy(variant) ? $"{Json.PyText(name)} - {Json.PyText(variant)}" : Json.PyText(name));
                 }
                 players.Add(new()
                 {
@@ -205,7 +204,7 @@ public sealed partial class AltText(SettingsManager settings, StateManager? stat
                 });
             }
             // An empty slot
-            if (players.Count == 0 && !Truthy(slot["name"])) continue;
+            if (players.Count == 0 && !Json.Truthy(slot["name"])) continue;
             var placement = int.TryParse(slotId.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var id)
                 ? CalculatePlacement(id, bracketType).ToString(CultureInfo.InvariantCulture) : slotId;
             // The entrant's seed, from its first player that has one
@@ -219,7 +218,7 @@ public sealed partial class AltText(SettingsManager settings, StateManager? stat
     // =====================================================
     public string RenderSimple(Dictionary<string, string> general, List<Entry> entries, JsonObject options)
     {
-        bool On(string key) => Truthy(options[key]);
+        bool On(string key) => Json.Truthy(options[key]);
         string Text(string key) => Str(options[key]);
         List<string> lines = [];
         if (On("header_text")) lines.Add(Text("header_text"));

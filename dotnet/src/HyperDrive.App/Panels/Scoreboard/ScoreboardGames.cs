@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using HyperDrive.App.Services;
 using HyperDrive.Core.Reporting;
 using HyperDrive.Core.Tournament;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels.Scoreboard;
 
@@ -117,7 +118,7 @@ public sealed class ScoreboardGames : IDisposable
     /// <summary>A game's characters for a team: each player's, in order (player 1's characters,
     /// then player 2's...).</summary>
     public int CharactersPerTeam => PlayersPerTeam * CharactersPerPlayer;
-    public bool HasStages => Py.Truthy(_app.State.Get("game.has_stages"));
+    public bool HasStages => Json.Truthy(_app.State.Get("game.has_stages"));
     public bool HasCharacters => _app.Games.CharacterItems.Count > 0;
 
     public string TeamName(int team)
@@ -128,13 +129,13 @@ public sealed class ScoreboardGames : IDisposable
 
     public string TeamColor(int team) => _scoreboard.TeamColor(team);
 
-    public string CharacterName(string enName) => Py.Truthy(_app.Games.Characters[enName]?["display_name"])
+    public string CharacterName(string enName) => Json.Truthy(_app.Games.Characters[enName]?["display_name"])
         ? Py.Str(_app.Games.Characters[enName]!["display_name"]) : enName;
 
     public string StageName(string codename)
     {
         var stage = _app.State.Get($"game.stages.{codename}") as JsonObject ?? [];
-        return Py.Truthy(stage["display_name"]) ? Py.Str(stage["display_name"]) : Py.Truthy(stage["name"]) ? Py.Str(stage["name"]) : codename;
+        return Json.Truthy(stage["display_name"]) ? Py.Str(stage["display_name"]) : Json.Truthy(stage["name"]) ? Py.Str(stage["name"]) : codename;
     }
 
     /// <summary>Wins that take the set (3 in a best of 5), or null without a best of.</summary>
@@ -163,7 +164,7 @@ public sealed class ScoreboardGames : IDisposable
             for (var c = 1; c <= CharactersPerPlayer; c++)
             {
                 var name = _app.State.Get($"score.{Number}.team.{team}.player.{p}.character.{c}.en_name");
-                result.Add(Py.Truthy(name) ? Py.Str(name) : null);
+                result.Add(Json.Truthy(name) ? Py.Str(name) : null);
             }
         return result;
     }
@@ -317,7 +318,7 @@ public sealed class ScoreboardGames : IDisposable
     public void ApplySetData(JsonObject data)
     {
         if (data["id"] is null || !Py.SameText(data["id"], SetId)) return;
-        if (data["entrant_ids"] is JsonArray { Count: > 0 } ids && ids.All(Py.Truthy)) EntrantIds = [.. ids.Select(i => (string?)Py.Str(i))];
+        if (data["entrant_ids"] is JsonArray { Count: > 0 } ids && ids.All(Json.Truthy)) EntrantIds = [.. ids.Select(i => (string?)Py.Str(i))];
         if (Py.Int(data["state"]) is { } state) SetState = state;
 
         var exported = false;

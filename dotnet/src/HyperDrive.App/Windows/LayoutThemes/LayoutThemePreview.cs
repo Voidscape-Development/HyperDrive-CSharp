@@ -4,7 +4,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using HyperDrive.App.Theming;
 using AppTheme = HyperDrive.App.Theming.Theme;
 using HyperDrive.Core.Layouts;
 

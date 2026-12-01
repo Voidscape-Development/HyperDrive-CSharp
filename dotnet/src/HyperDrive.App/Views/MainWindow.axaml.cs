@@ -1,7 +1,5 @@
-using System.Diagnostics;
 using System.Text.Json.Nodes;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Dock.Model.Controls;
@@ -10,7 +8,6 @@ using HyperDrive.App.Panels;
 using HyperDrive.App.Services;
 using HyperDrive.App.Windows;
 using AppTheme = HyperDrive.App.Theming.Theme;
-using HyperDrive.Core.Tournament;
 
 namespace HyperDrive.App.Views;
 

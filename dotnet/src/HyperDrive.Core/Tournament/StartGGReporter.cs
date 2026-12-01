@@ -120,12 +120,12 @@ public sealed class StartGGReporter(SettingsManager settings, HttpClient? http =
         JsonObject body;
         try { body = JsonNode.Parse(text) as JsonObject ?? throw new ReportException($"start.gg answered {status} with something that isn't a JSON object"); }
         catch (System.Text.Json.JsonException) { throw new RetryableReportException($"start.gg answered {status} with something that isn't JSON"); }
-        if (status is 401 or 403) throw new ReportException(J.Truthy(body["message"]) ? J.Py(body["message"]) : "The start.gg API token was refused");
-        if (J.Truthy(body["errors"]))
-            throw new ReportException(string.Join("; ", J.List(body["errors"]).Select(e => J.Truthy(J.Dict(e)["message"]) ? J.Py(e["message"]) : J.Py(e))));
+        if (status is 401 or 403) throw new ReportException(Json.Truthy(body["message"]) ? J.Py(body["message"]) : "The start.gg API token was refused");
+        if (Json.Truthy(body["errors"]))
+            throw new ReportException(string.Join("; ", J.List(body["errors"]).Select(e => Json.Truthy(J.Dict(e)["message"]) ? J.Py(e["message"]) : J.Py(e))));
         if (body["success"]?.GetValueKind() == System.Text.Json.JsonValueKind.False)
-            throw new ReportException(J.Truthy(body["message"]) ? J.Py(body["message"]) : "start.gg refused the request");
-        return J.Truthy(body["data"]) ? body["data"]!.DeepClone() as JsonObject ?? [] : [];
+            throw new ReportException(Json.Truthy(body["message"]) ? J.Py(body["message"]) : "start.gg refused the request");
+        return Json.Truthy(body["data"]) ? body["data"]!.DeepClone() as JsonObject ?? [] : [];
     }
 
     /// <summary>Send(), tried again after each of delays while the network or start.gg fails.</summary>
@@ -320,7 +320,7 @@ public sealed class StartGGReporter(SettingsManager settings, HttpClient? http =
         {
             var data = await Send(GameReport.CurrentUser, [], Token());
             var user = J.Dict(data["currentUser"]);
-            var name = J.Get(user, "player.gamerTag") is { } tag && J.Truthy(tag) ? J.Py(tag) : J.Truthy(user["slug"]) ? J.Py(user["slug"]) : "";
+            var name = J.Get(user, "player.gamerTag") is { } tag && Json.Truthy(tag) ? J.Py(tag) : Json.Truthy(user["slug"]) ? J.Py(user["slug"]) : "";
             return (true, name);
         }
         catch (Exception e) { return (false, e.Message); }

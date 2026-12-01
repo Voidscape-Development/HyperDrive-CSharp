@@ -3,8 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperDrive.Core;
 using HyperDrive.Core.Players;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using static System.Net.WebUtility;
 
 namespace HyperDrive.Server;

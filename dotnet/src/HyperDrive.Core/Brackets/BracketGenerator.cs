@@ -374,7 +374,7 @@ public static class BracketGenerator
         var score = (s["score"] as JsonArray ?? []).Take(2).Select(v => SeedPerformance.ToInt(v) ?? 0).ToList();
         while (score.Count < 2) score.Add(0);
         m.Score = [.. score];
-        m.Finished = BracketMatch.Truthy(s["finished"]);
+        m.Finished = Json.Truthy(s["finished"]);
         m.WinnerOverride = Json.Number(s["winnerSlot"]) is 0 or 1 ? (int)Json.Number(s["winnerSlot"])! : null;
     }
 

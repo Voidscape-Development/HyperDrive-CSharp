@@ -122,20 +122,6 @@ public static class LayoutTheme
         }
     }
 
-    static bool Truthy(JsonNode? node) => node switch
-    {
-        null => false,
-        JsonObject o => o.Count > 0,
-        JsonArray a => a.Count > 0,
-        _ => node.GetValueKind() switch
-        {
-            JsonValueKind.String => node.GetValue<string>() != "",
-            JsonValueKind.Number => Json.Number(node) != 0,
-            JsonValueKind.True => true,
-            _ => false,
-        },
-    };
-
     /// <summary>Checks a layout theme (from the themes file or a shared file) and fills in what's
     /// missing with the defaults. Throws InvalidDataException if it isn't a layout theme.</summary>
     public static JsonObject Normalize(JsonNode? data, string? name = null, IReadOnlyList<ThemeSection>? schema = null)
@@ -143,7 +129,7 @@ public static class LayoutTheme
         if (data is not JsonObject theme || (theme.TryGetPropertyValue("values", out var v) && v is not JsonObject))
             throw new InvalidDataException("Not a HyperDrive layout theme");
         var stored = theme["values"] as JsonObject ?? [];
-        var rawName = !string.IsNullOrEmpty(name) ? name : Truthy(theme["name"]) ? Json.PyText(theme["name"]) : "";
+        var rawName = !string.IsNullOrEmpty(name) ? name : Json.Truthy(theme["name"]) ? Json.PyText(theme["name"]) : "";
         var values = new JsonObject();
         foreach (var section in schema ?? Default)
         {
@@ -226,7 +212,7 @@ public static class LayoutTheme
         // Files exported before the rename to HyperDrive have the old key
         if (data is not JsonObject o || !(o.ContainsKey("hyperdrive_layout_theme") || o.ContainsKey("tsh_layout_theme")))
             throw new InvalidDataException("Not a HyperDrive layout theme");
-        var name = Truthy(o["name"]) ? Json.PyText(o["name"]) : Path.GetFileNameWithoutExtension(path);
+        var name = Json.Truthy(o["name"]) ? Json.PyText(o["name"]) : Path.GetFileNameWithoutExtension(path);
         return Normalize(o, name);
     }
 

@@ -306,7 +306,7 @@ public sealed partial class BracketManager
             if (!_rosters.TryGetValue(id, out var roster)) continue;
             var applied = _mainsApplied.TryGetValue(id, out var a) ? a : _mainsApplied[id] = [];
             var update = Enumerable.Range(0, Math.Min(entrants.Count, roster.Slots.Count)).Where(i => !applied.Contains(i)
-                && (entrants[i]?["players"] as JsonArray ?? []).OfType<JsonObject>().Any(p => !Py.Truthy(p["mains"]) && provider.GetCachedMains(p) is not null)).ToList();
+                && (entrants[i]?["players"] as JsonArray ?? []).OfType<JsonObject>().Any(p => !Json.Truthy(p["mains"]) && provider.GetCachedMains(p) is not null)).ToList();
             if (update.Count == 0) continue;
             applied.UnionWith(update);
             _loadingRoster = true;
@@ -366,12 +366,11 @@ public sealed partial class BracketManager
         }
         var provider = phase.ProviderPhaseGroupId is not null;
         var info = phase.ProviderInfo;
-        static bool Truthy(JsonNode? n) => Py.Truthy(n);
         return new()
         {
             ["bracket"] = export.Bracket.DeepClone(),
-            ["phase"] = provider && Truthy(info["phase"]) ? info["phase"]!.DeepClone() : phase.Name,
-            ["phaseGroup"] = provider && Truthy(info["group"]) ? info["group"]!.DeepClone() : "",
+            ["phase"] = provider && Json.Truthy(info["phase"]) ? info["phase"]!.DeepClone() : phase.Name,
+            ["phaseGroup"] = provider && Json.Truthy(info["group"]) ? info["group"]!.DeepClone() : "",
             ["phaseId"] = phase.Id,
             ["playersPath"] = path,
             ["placement"] = export.Placement?.DeepClone(),
@@ -649,9 +648,9 @@ public sealed partial class BracketManager
                         // Saved before channels: one player list, the loaded phase group's if
                         // there was one, and the phase shown
                         var group = data["loadedPhaseGroupId"];
-                        var key = Py.Truthy(group) && ProviderPhase(group) is not null ? Json.PyText(group) : Local;
+                        var key = Json.Truthy(group) && ProviderPhase(group) is not null ? Json.PyText(group) : Local;
                         rosters = new JsonObject { [key] = data["roster"]?.DeepClone() ?? new JsonArray() };
-                        if (Channels.Main.Phase is null && Py.Truthy(data["currentPhase"]))
+                        if (Channels.Main.Phase is null && Json.Truthy(data["currentPhase"]))
                             Channels.Main.Phase = Json.PyText(data["currentPhase"]);
                     }
                     if (rosters[Local] is JsonArray { Count: > 0 } local) WriteRoster(Local, [.. local], Math.Max(2, local.Count));

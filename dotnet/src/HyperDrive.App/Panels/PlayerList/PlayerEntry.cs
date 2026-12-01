@@ -146,15 +146,15 @@ public sealed class PlayerEntry
         string Censored(string key) => _app.BadWords.Censor(Str(data[key]), country) ?? "";
 
         foreach (var (key, field) in new[] { ("gamerTag", "name"), ("prefix", "team"), ("name", "real_name"), ("twitter", "twitter"), ("pronoun", "pronoun") })
-            if (Py.Truthy(data[key])) SetText(field, Censored(key));
-        if (Py.Truthy(data["avatar"]))
+            if (Json.Truthy(data[key])) SetText(field, Censored(key));
+        if (Json.Truthy(data["avatar"]))
         {
             _v.OnlineAvatar = data["avatar"]!.DeepClone();
             ExportMedia();
         }
-        if (Py.Truthy(data["id"])) Set("id", _v.Id = data["id"]!.DeepClone());
-        if (Py.Truthy(data["city"])) Set("city", _v.City = Str(data["city"]));
-        if (Py.Truthy(data["socials"]))
+        if (Json.Truthy(data["id"])) Set("id", _v.Id = data["id"]!.DeepClone());
+        if (Json.Truthy(data["city"])) Set("city", _v.City = Str(data["city"]));
+        if (Json.Truthy(data["socials"]))
         {
             // Added to the ones loaded from the database before, so accounts only typed in here are kept
             var socials = Socials.Clean(data["socials"]);
@@ -165,7 +165,7 @@ public sealed class PlayerEntry
         }
         if (country != "") SetCountry(country);
         if (Str(data["state_code"]) is { Length: > 0 } state) SetState(state);
-        if (Py.Truthy(data["mains"]) && !noMains) ApplyMains(data["mains"]);
+        if (Json.Truthy(data["mains"]) && !noMains) ApplyMains(data["mains"]);
         if (Json.Number(data["seed"]) is { } seed) SetSeed((int)seed);
         foreach (var key in new[] { "wins", "losses", "winPercentage" })
             if (data[key] is not null) Set(key, data[key]!.DeepClone());
@@ -300,8 +300,8 @@ public sealed class PlayerEntry
         var skinData = skins is not null && skin >= 0 && skin < skins.Count ? skins[skin].Data : null;
         if (skinData is not null)
         {
-            if (Py.Truthy(skinData["name"])) data["name"] = skinData["name"]!.DeepClone();
-            if (Py.Truthy(skinData["en_name"])) data["en_name"] = skinData["en_name"]!.DeepClone();
+            if (Json.Truthy(skinData["name"])) data["name"] = skinData["name"]!.DeepClone();
+            if (Json.Truthy(skinData["en_name"])) data["en_name"] = skinData["en_name"]!.DeepClone();
             if (item is not null) data["assets"] = skinData["assets"]?.DeepClone() ?? new JsonObject();
             data["skin_name"] = skinData["skin_name"]?.DeepClone() ?? "";
             data["en_skin_name"] = skinData["en_skin_name"]?.DeepClone() ?? "";

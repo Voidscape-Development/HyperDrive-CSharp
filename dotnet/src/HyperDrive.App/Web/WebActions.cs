@@ -60,7 +60,7 @@ public sealed partial class WebActions(AppServices app) : WebActionsBase
     {
         var codename = body["codename"] is { } c ? Core.Json.PyText(c) : null;
         if (codename is null || !app.Games.Games.ContainsKey(codename)) return $"Could not find game {codename}";
-        var loading = app.Games.LoadGameAssetsAsync(codename, Panels.Py.Truthy(body["mods_active"]), modsReloadMode: true);
+        var loading = app.Games.LoadGameAssetsAsync(codename, Core.Json.Truthy(body["mods_active"]), modsReloadMode: true);
         return loading.Wait(TimeSpan.FromMinutes(2)) ? "OK" : new Reply("LOADING", 202);
     }
 
@@ -135,7 +135,7 @@ public sealed partial class DashboardActions(AppServices app) : DashboardActions
 
     public override object? CompletedSetsAuto(JsonNode? enabled)
     {
-        app.Tournament.SetCompletedSetsAutoPull(Panels.Py.Truthy(enabled));
+        app.Tournament.SetCompletedSetsAutoPull(Core.Json.Truthy(enabled));
         return "OK";
     }
 

@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Avalonia.Threading;
 using HyperDrive.App.Services;
 using HyperDrive.Core;
 using HyperDrive.Core.Helpers;
@@ -33,7 +32,7 @@ public sealed class StageStrikes
         app.Scoreboards.Added += ScoreboardAdded;
         app.Scoreboards.Removed += ScoreboardRemoved;
         app.Scoreboards.NamesChanged += () => Changed?.Invoke();
-        app.Games.GameLoaded += () => OnUi(SetupOptions);
+        app.Games.GameLoaded += () => Py.OnUi(SetupOptions);
         StrikeStateUpdated += n =>
         {
             // The stage strike pages show it (WebServer.ws_ruleset), and the scoreboard its stages
@@ -46,12 +45,6 @@ public sealed class StageStrikes
         SetupOptions();
         // The scoreboards made before this
         foreach (var n in app.Scoreboards.Numbers) ScoreboardAdded(n);
-    }
-
-    static void OnUi(Action action)
-    {
-        if (Dispatcher.UIThread.CheckAccess()) action();
-        else Dispatcher.UIThread.Post(action);
     }
 
     /// <summary>The form or the lists changed: the view shows them again.</summary>
@@ -169,7 +162,7 @@ public sealed class StageStrikes
     // =====================================================
     // THE CURRENT RULESET
     // =====================================================
-    public StageRuleset GetCurrentRuleset(bool forSaving = false)
+    public StageRuleset GetCurrentRuleset()
     {
         List<JsonObject> StagesOf(List<string> codenames) =>
             [.. codenames.Select(Stage).OfType<Core.Assets.AssetItem>().Select(s => s.Data.DeepClone().AsObject())];
@@ -387,7 +380,7 @@ public sealed class StageStrikes
     {
         if (!CanSave) return;
         if (Saved(Name) is { } found) UserRulesetsData.Remove(found);
-        UserRulesetsData.Add(Rulesets.ToSaved(GetCurrentRuleset(forSaving: true)));
+        UserRulesetsData.Add(Rulesets.ToSaved(GetCurrentRuleset()));
         WriteUserRulesets();
         // The saved ruleset is the one picked: reverting goes back to it
         if (Choices.Any(c => c.Name == Name)) Selected = Name;
@@ -438,7 +431,7 @@ public sealed class StageStrikes
                 await File.WriteAllTextAsync(Path.Combine(_app.Root, StartGGRulesetsFile), rulesets.ToJsonString(Json.Indented));
                 var list = rulesets.OfType<JsonObject>().Select(r => r.DeepClone().AsObject()).ToList();
                 _app.Log.LogInformation("start.gg rulesets downloaded");
-                OnUi(() =>
+                Py.OnUi(() =>
                 {
                     StartGGRulesets = list;
                     LoadRulesets();

@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Avalonia.Threading;
 using HyperDrive.App.Panels.Scoreboard;
 using HyperDrive.Server;
 
@@ -12,13 +11,6 @@ public sealed partial class WebActions
 {
     ScoreboardView Board(int number) => app.Scoreboards.Get(number) as ScoreboardView
         ?? throw new ActionError($"Scoreboard {number} not found", 404);
-
-    /// <summary>Runs action on the UI thread: now when on it, else once it gets to it.</summary>
-    static void OnUi(Action action)
-    {
-        if (Dispatcher.UIThread.CheckAccess()) action();
-        else Dispatcher.UIThread.Post(action);
-    }
 
     // =====================================================
     // SCORE AND TEAMS
@@ -47,7 +39,7 @@ public sealed partial class WebActions
     public override object? TeamColor(int scoreboard, int team, string color)
     {
         var board = Board(scoreboard);
-        OnUi(() => board.CommandTeamColor(team == 1 ? 0 : 1, color));
+        Py.OnUi(() => board.CommandTeamColor(team == 1 ? 0 : 1, color));
         return "OK";
     }
 
@@ -104,7 +96,7 @@ public sealed partial class WebActions
         // Characters can be given by their codename
         if (data.ContainsKey("mains")) data["mains"] = ResolveMains(data["mains"]);
         var board = Board(scoreboard);
-        OnUi(() => board.ChangeSetData(new JsonObject { ["team"] = team, ["player"] = player, ["data"] = data }));
+        Py.OnUi(() => board.ChangeSetData(new JsonObject { ["team"] = team, ["player"] = player, ["data"] = data }));
         return "OK";
     }
 
@@ -114,7 +106,7 @@ public sealed partial class WebActions
     public override object? SwapTeams(int scoreboard)
     {
         var board = Board(scoreboard);
-        OnUi(board.SwapTeams);
+        Py.OnUi(board.SwapTeams);
         return "OK";
     }
 
@@ -123,7 +115,7 @@ public sealed partial class WebActions
     public override object? OpenSets(int scoreboard)
     {
         var board = Board(scoreboard);
-        OnUi(board.OpenSetSelection);
+        Py.OnUi(board.OpenSetSelection);
         return "OK";
     }
 

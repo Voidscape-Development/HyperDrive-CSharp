@@ -58,7 +58,7 @@ public partial class PlayerCard
         // The entry has no birthday, free text or variants
         SetElementVisible("birthday", false);
         SetElementVisible("custom_textbox", false);
-        void Changed() => Panels.Py.OnUi(LoadEntry);
+        void Changed() => Py.OnUi(LoadEntry);
         AttachedToVisualTree += (_, _) =>
         {
             _entry!.Changed += Changed;
@@ -240,10 +240,10 @@ public partial class PlayerCard
             Children = { _active, _dead, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _spinnerLabel, _spinner } } },
         });
         SetShown("show_seed", false);
-        battle.Changed += () => Panels.Py.OnUi(RefreshBattle);
-        battle.ActiveChanged += _ => Panels.Py.OnUi(RefreshBattle);
-        battle.EliminatedChanged += _ => Panels.Py.OnUi(RefreshBattle);
-        battle.SpinnerChanged += () => Panels.Py.OnUi(RefreshBattle);
+        battle.Changed += () => Py.OnUi(RefreshBattle);
+        battle.ActiveChanged += _ => Py.OnUi(RefreshBattle);
+        battle.EliminatedChanged += _ => Py.OnUi(RefreshBattle);
+        battle.SpinnerChanged += () => Py.OnUi(RefreshBattle);
         RefreshBattle();
     }
 

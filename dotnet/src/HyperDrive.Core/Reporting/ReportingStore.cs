@@ -87,7 +87,7 @@ public static class Reporting
     static string? Text(JsonNode? node) => node is JsonValue v && v.TryGetValue(out string? s) && s != "" ? s : null;
 
     /// <summary>Both players are known: the set can be played and reported.</summary>
-    public static bool IsReady(JsonObject set) => (set["entrants"] as JsonArray ?? []).All(e => Brackets.BracketMatch.Truthy(Obj(e)["id"]));
+    public static bool IsReady(JsonObject set) => (set["entrants"] as JsonArray ?? []).All(e => Json.Truthy(Obj(e)["id"]));
 
     /// <summary>A set players can report: both players known, not finished.</summary>
     public static bool IsOpen(JsonObject set) => IsReady(set) && Json.Number(set["state"]) is { } s && OpenStates.Contains((int)s) && s == (int)s;

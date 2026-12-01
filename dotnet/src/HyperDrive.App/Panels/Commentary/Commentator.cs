@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using HyperDrive.App.Panels.Stage;
 using HyperDrive.App.Services;
 using HyperDrive.Core;
 using HyperDrive.Core.Players;
@@ -238,8 +237,8 @@ public sealed class Commentator
         var skin = slot.Skin < skins.Count ? skins[slot.Skin].Data : null;
         if (skin is not null)
         {
-            if (Rulesets.Truthy(skin["name"])) data["name"] = skin["name"]!.DeepClone();
-            if (Rulesets.Truthy(skin["en_name"])) data["en_name"] = skin["en_name"]!.DeepClone();
+            if (Json.Truthy(skin["name"])) data["name"] = skin["name"]!.DeepClone();
+            if (Json.Truthy(skin["en_name"])) data["en_name"] = skin["en_name"]!.DeepClone();
             data["assets"] = skin["assets"]?.DeepClone() ?? new JsonObject();
         }
         data["assets"] ??= new JsonObject();
@@ -318,7 +317,7 @@ public sealed class Commentator
 
         var country = data["country_code"] is { } c ? Text(c) : null;
         string Censored(string key) => _app.BadWords.Censor(Text(data[key]), country) ?? "";
-        bool Has(string key) => Rulesets.Truthy(data[key]);
+        bool Has(string key) => Json.Truthy(data[key]);
 
         if (Has("gamerTag") && Text(data["gamerTag"]) != Name) SetText("name", Censored("gamerTag"));
         if (Has("prefix") && Text(data["prefix"]) != Team) SetText("team", Censored("prefix"));

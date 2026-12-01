@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using HyperDrive.App.Services;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Panels;
 
@@ -102,7 +103,7 @@ public sealed class PlayerListSlot
         data ??= [];
         using (_app.State.SaveBlock())
         {
-            SetName(Py.Truthy(data["name"]) ? Core.Json.PyText(data["name"]) : "");
+            SetName(Json.Truthy(data["name"]) ? Core.Json.PyText(data["name"]) : "");
             _app.State.Set($"{Path}.wins", data["wins"]?.DeepClone());
             _app.State.Set($"{Path}.loses", data["losses"]?.DeepClone());
             _app.State.Set($"{Path}.winPercentage", data["winPercentage"]?.DeepClone());
@@ -231,8 +232,8 @@ public sealed class PlayerList
     public void SetDefaultsFromAssets()
     {
         var defaults = _app.State.Get("game.defaults") as JsonObject;
-        var players = Py.Truthy(defaults) ? Py.Int(defaults!["players_per_team"]) ?? 1 : 1;
-        var characters = Py.Truthy(defaults) ? Py.Int(defaults!["characters_per_player"]) ?? 1 : 1;
+        var players = Json.Truthy(defaults) ? Py.Int(defaults!["players_per_team"]) ?? 1 : 1;
+        var characters = Json.Truthy(defaults) ? Py.Int(defaults!["characters_per_player"]) ?? 1 : 1;
         if (players != PlayersPerTeam) SetPlayersPerTeam(players);
         if (characters != CharactersPerPlayer) SetCharactersPerPlayer(characters);
     }

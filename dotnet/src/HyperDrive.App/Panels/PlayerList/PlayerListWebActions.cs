@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using HyperDrive.App.Panels;
 using HyperDrive.Core.Helpers;
 using HyperDrive.Server;
+using HyperDrive.Core;
 
 namespace HyperDrive.App.Web;
 
@@ -26,7 +27,7 @@ public sealed partial class DashboardActions
         if (Py.Int(body["slots"]) is { } slots) list.SetSlotNumber(slots);
         if (Py.Int(body["playersPerSlot"]) is { } players) list.SetPlayersPerTeam(players);
         if (Py.Int(body["charactersPerPlayer"]) is { } characters) list.SetCharactersPerPlayer(characters);
-        if (body.ContainsKey("showScores")) list.SetScoresVisible(Py.Truthy(body["showScores"]));
+        if (body.ContainsKey("showScores")) list.SetScoresVisible(Json.Truthy(body["showScores"]));
         return "OK";
     });
 
@@ -43,7 +44,7 @@ public sealed partial class DashboardActions
     public override object? PlayerListSetSlot(string number, JsonObject body) => Py.Gui(app, () =>
     {
         if (PlayerListSlotAt(app.PlayerList, number) is not { } slot) return new Reply("NO_SLOT", 404);
-        if (body.ContainsKey("name")) slot.SetName(Py.Truthy(body["name"]) ? Core.Json.PyText(body["name"]) : "");
+        if (body.ContainsKey("name")) slot.SetName(Json.Truthy(body["name"]) ? Core.Json.PyText(body["name"]) : "");
         if (Py.Int(body["score"]) is { } score) slot.SetScore(score);
         return "OK";
     });
@@ -72,7 +73,7 @@ public sealed partial class DashboardActions
     {
         var altText = new AltText(app.Settings, app.State, app.Translations);
         var options = altText.LoadOptions();
-        if (Py.Truthy(body["resetTemplates"]))
+        if (Json.Truthy(body["resetTemplates"]))
             foreach (var (part, text) in altText.DefaultTemplates()) options[$"template_{part}"] = text;
         foreach (var (key, value) in body["options"] as JsonObject ?? [])
             // Only the options the results text has

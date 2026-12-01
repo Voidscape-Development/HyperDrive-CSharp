@@ -33,7 +33,7 @@ public static class SetDurations
         var result = new Dictionary<int, List<long>> { [All] = [] };
         foreach (var s in (sets ?? []).OfType<JsonObject>())
         {
-            if (s.Count == 0 || Brackets.BracketMatch.Truthy(s["dq"])) continue;
+            if (s.Count == 0 || Json.Truthy(s["dq"])) continue;
             if (SetDuration(s["startedAt"], s["completedAt"]) is not { } seconds) continue;
             result[All].Add(seconds);
             if (SeedPerformance.ToInt(s["totalGames"]) is { } bestOf and not 0)
