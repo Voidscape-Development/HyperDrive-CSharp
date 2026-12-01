@@ -48,3 +48,39 @@ How Python modules are ported to C#, so the ported code reads as one codebase.
 export PATH=$HOME/.dotnet:$PATH
 dotnet test dotnet/HyperDrive.slnx
 ```
+
+## The UI (HyperDrive.App)
+
+The desktop app is Avalonia 12 with the Fluent theme, Dock for the panels, and
+CommunityToolkit.Mvvm where view models help. `App.axaml.cs` starts it, `Services/AppServices.cs`
+holds every service (settings, state, locale, tournament, games, players...), and
+`Views/MainWindow` is the command bar plus the docked panels.
+
+- **A panel** lives in `Panels/<Name>/`. Its `<Name>Panel.cs` (an `AppPanel`) makes its view in
+  `CreateView()`. Views are `.axaml` files with code-behind. Port the Qt widget's layout and
+  behaviour; don't copy Qt's look pixel for pixel.
+- **Its web actions** go in the same folder, in a `partial class WebActions` / `partial class
+  DashboardActions` file that overrides the members of `Web/ActionBases.cs`. Port
+  `src/WebServerActions.py` / `src/WebDashboard.py`. Actions marked `Gui` in `ActionRegistry` already
+  run on the UI thread, so they can touch the views.
+- **Scoreboards** are reached through `app.Scoreboards` (`Services/Scoreboards.cs`). The
+  scoreboard panel implements `IScoreboard` and sets `Scoreboards.Create`. A panel that needs more
+  from a scoreboard adds the member to `IScoreboard`, with a doc comment, and says so.
+- **Text** is translated with `{app:Tr Text}` in XAML and `Tr.T(context, text)` in code. Use the
+  Python's translation context: `QApplication.translate("app", ...)` is `"app"`, and a Qt `.ui`
+  file's context is its class name.
+- **Look:**
+  - Colors are the `Hd*` brushes (`HdWindow`, `HdSurface`, `HdRaised`, `HdBorder`, `HdText`,
+    `HdMuted`, `HdAccent`, `HdOnAccent`, `HdAccentSoft`, `HdAccentText`, `HdStatusOk`...), as
+    `DynamicResource`, so they follow theme changes.
+  - Classes from `Theming/Styles.axaml`: `card`, `cardTitle`, `muted`, `chip`, `bar`.
+  - Icons are `<theming:Icon Kind="refresh" />`, the files in `assets/icons`, drawn in the text
+    color.
+- **Threads:** events from Core (`TournamentDataManager`, `GameAssetManager`, `PlayerDb`...) can
+  come from worker threads. Use `Dispatcher.UIThread.Post` before touching a view.
+- **Tests** go in `tests/HyperDrive.App.Tests/<Name>Tests.cs`:
+  - Use `[AvaloniaFact]` and a `TestRoot`, which is a temp program folder linking the
+    repository's assets.
+  - Save a screenshot with `ShellTests.Screenshot(window, "<name>")`, and look at it.
+- **Shared files:** only the panel's own folder and tests change, plus `IScoreboard` as above.
+  Ask before adding a package or a service to `AppServices`.

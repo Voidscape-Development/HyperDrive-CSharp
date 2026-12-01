@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="using:HyperDrive.App"
+        xmlns:theming="using:HyperDrive.App.Theming"
         x:Class="HyperDrive.App.Views.MainWindow"
         Title="HyperDrive" Width="1100" Height="760" MinWidth="560" MinHeight="400"
         Background="{DynamicResource HdWindow}" Foreground="{DynamicResource HdText}"
@@ -11,10 +12,30 @@
       <Border DockPanel.Dock="Top" Classes="commandBar">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
-            <Button x:Name="WorkspaceButton" Classes="bar" Content="{app:Tr Workspace}" />
-            <Button x:Name="PanelsButton" Classes="bar" Content="{app:Tr Widgets}" />
-            <Button x:Name="PlayerDbButton" Classes="bar" Content="{app:Tr 'Player database'}" />
-            <Button x:Name="MenuButton" Classes="bar" Content="{app:Tr Menu}" />
+            <Button x:Name="WorkspaceButton" Classes="bar">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="workspace" />
+                <TextBlock x:Name="WorkspaceButtonText" Text="{app:Tr Workspace}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="PanelsButton" Classes="bar">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="widgets" />
+                <TextBlock x:Name="PanelsButtonText" Text="{app:Tr Widgets}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="PlayerDbButton" Classes="bar">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="db" />
+                <TextBlock x:Name="PlayerDbButtonText" Text="{app:Tr 'Player database'}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="MenuButton" Classes="bar">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="menu" />
+                <TextBlock x:Name="MenuButtonText" Text="{app:Tr Menu}" />
+              </StackPanel>
+            </Button>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Image Source="avares://HyperDrive.App/Assets/icon.png" Width="26" Height="26" Margin="4,0" />

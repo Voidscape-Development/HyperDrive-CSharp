@@ -98,6 +98,31 @@ public class ShellTests
     }
 
     [AvaloniaFact]
+    public void DrawsEveryIcon()
+    {
+        using var root = new TestRoot();
+        root.Services();
+        Icon.Folder = Path.Combine(TestRoot.Repo, "assets", "icons");
+        var icons = Directory.GetFiles(Icon.Folder, "*.svg").Select(Path.GetFileNameWithoutExtension).Order().ToList();
+        var panel = new Avalonia.Controls.WrapPanel { Margin = new Thickness(8) };
+        foreach (var name in icons)
+            panel.Children.Add(new Avalonia.Controls.StackPanel
+            {
+                Width = 90, Margin = new Thickness(4),
+                Children = { new Icon { Kind = name, Width = 32, Height = 32 }, new Avalonia.Controls.TextBlock { Text = name, FontSize = 10, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center } },
+            });
+        var window = new Avalonia.Controls.Window { Width = 1000, Height = 760, Content = panel, Background = (IBrush)Application.Current!.Resources["HdWindow"]! };
+        window.Show();
+        var path = Path.Combine(AppContext.BaseDirectory, "screenshots", "icons.png");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+#pragma warning disable CS0618
+        window.CaptureRenderedFrame()?.Save(path);
+#pragma warning restore CS0618
+        Assert.True(icons.Count > 50);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void ThemeColors()
     {
         var dark = Theme.BuiltinTheme(Theme.Dark);

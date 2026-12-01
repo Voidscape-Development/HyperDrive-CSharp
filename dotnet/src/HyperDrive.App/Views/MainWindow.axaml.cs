@@ -90,9 +90,9 @@ public partial class MainWindow : Window
         CompletedSetsDot.Fill = (IBrush?)this.FindResource(AutoPull ? "HdStatusOk" : "HdDisabled");
         Activity.Text = _activities.Count > 0 ? string.Join(", ", _activities) + "…" : "";
         var workspace = _workspaces.Current;
-        WorkspaceButton.Content = workspace == "" ? Tr.App("Workspace") : workspace;
+        WorkspaceButtonText.Text = workspace == "" ? Tr.App("Workspace") : workspace;
         var hidden = _factory.Panels.Count - DockFactory.ShownPanels(Layout).Count;
-        PanelsButton.Content = hidden > 0 ? $"{Tr.App("Widgets")} ({hidden} {Tr.App("hidden")})" : Tr.App("Widgets");
+        PanelsButtonText.Text = hidden > 0 ? $"{Tr.App("Widgets")} ({hidden} {Tr.App("hidden")})" : Tr.App("Widgets");
     }
 
     bool AutoPull => _app.Settings.Get("general.completed_sets_auto_pull", false);
