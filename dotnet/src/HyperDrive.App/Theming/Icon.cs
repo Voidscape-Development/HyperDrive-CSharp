@@ -9,10 +9,12 @@ namespace HyperDrive.App.Theming;
 
 /// <summary>
 /// One of the program's icons (assets/icons/&lt;Kind&gt;.svg), drawn in the text color around it
-/// like Theme.py's ThemedIcon: black in the SVG takes the foreground, other colors (a status
-/// dot's) stay. Paths, circles, ellipses, rects, lines, polylines and polygons are drawn, with
-/// their transforms; text isn't. Avalonia draws no SVG without a package, and the one there is
-/// needs another SkiaSharp than Avalonia's: the icons are simple enough to draw here.
+/// like Theme.py's ThemedIcon. As there, an icon is one of three kinds: colored (any saturated
+/// color: drawn as it is), outlined (a white glyph with black parts: the white takes the
+/// foreground and the black parts are cut out of it) or solid (dark only: all in the foreground).
+/// Paths, circles, ellipses, rects, lines, polylines and polygons are drawn, with their transforms;
+/// text isn't. Avalonia draws no SVG without a package, and the one there is needs another
+/// SkiaSharp than Avalonia's: the icons are simple enough to draw here.
 /// </summary>
 public sealed class Icon : Control
 {
@@ -46,17 +48,12 @@ public sealed class Icon : Control
         var foreground = GetValue(TextElement.ForegroundProperty) ?? Brushes.Gray;
         var scale = Math.Min(Bounds.Width / icon.ViewBox.Width, Bounds.Height / icon.ViewBox.Height);
         var offset = new Point((Bounds.Width - icon.ViewBox.Width * scale) / 2, (Bounds.Height - icon.ViewBox.Height * scale) / 2);
-        using (context.PushTransform(Matrix.CreateTranslation(-icon.ViewBox.X, -icon.ViewBox.Y) * Matrix.CreateScale(scale, scale)
-                                     * Matrix.CreateTranslation(offset.X, offset.Y)))
-            foreach (var shape in icon.Shapes)
-                using (context.PushTransform(shape.Transform))
-                using (context.PushOpacity(shape.Opacity))
-                {
-                    IBrush? Brush(Paint? paint) => paint switch { null => null, { Current: true } => foreground, _ => new SolidColorBrush(paint.Value.Color) };
-                    var pen = Brush(shape.Stroke) is { } stroke
-                        ? new Pen(stroke, shape.StrokeWidth, lineCap: shape.Cap, lineJoin: shape.Join) : null;
-                    context.DrawGeometry(Brush(shape.Fill), pen, shape.Geometry);
-                }
+        using var _ = context.PushTransform(Matrix.CreateTranslation(-icon.ViewBox.X, -icon.ViewBox.Y)
+            * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(offset.X, offset.Y));
+        if (icon.Outline is { } outline) context.DrawGeometry(foreground, null, outline);
+        else
+            foreach (var area in icon.Areas)
+                context.DrawGeometry(icon.Colored && !area.Paint.Current ? new SolidColorBrush(area.Paint.Color) : foreground, null, area.Geometry);
     }
 
     // =====================================================
@@ -64,10 +61,12 @@ public sealed class Icon : Control
     // =====================================================
     readonly record struct Paint(Color Color, bool Current);
 
-    sealed record Shape(Geometry Geometry, Paint? Fill, Paint? Stroke, double StrokeWidth, PenLineCap Cap, PenLineJoin Join,
-        double Opacity, Matrix Transform);
+    /// <summary>An area to paint: a shape's fill, or its stroke made into an area.</summary>
+    sealed record Area(Geometry Geometry, Paint Paint);
 
-    sealed record Drawing(Rect ViewBox, List<Shape> Shapes);
+    /// <summary>Colored icons are drawn as they are; an outlined one is its light areas less its
+    /// dark ones (Outline); a solid one is all its areas.</summary>
+    sealed record Drawing(Rect ViewBox, List<Area> Areas, bool Colored, Geometry? Outline);
 
     static Drawing? Load(string kind)
     {
@@ -78,10 +77,17 @@ public sealed class Icon : Control
             {
                 var svg = XDocument.Load(Path.Combine(Folder, kind + ".svg")).Root!;
                 var box = Numbers(Attr(svg, "viewBox") ?? $"0 0 {Size(Attr(svg, "width"))} {Size(Attr(svg, "height"))}");
-                var shapes = new List<Shape>();
+                var areas = new List<Area>();
                 // The root's fill and stroke (fill="none" stroke="#000" in stroked icons) are inherited
-                Walk(svg, Style(svg, []), Matrix.Identity, shapes);
-                return Cache[kind] = new Drawing(new Rect(box[0], box[1], box[2], box[3]), shapes);
+                Walk(svg, Style(svg, []), Matrix.Identity, areas);
+                var colored = areas.Any(a => !a.Paint.Current && a.Paint.Color.ToHsv().S > 0.15);
+                Geometry? outline = null;
+                if (!colored && areas.Any(a => global::HyperDrive.App.Theming.Theme.Lightness(a.Paint.Color) > 0.6 && !a.Paint.Current))
+                    foreach (var area in areas)
+                        outline = global::HyperDrive.App.Theming.Theme.Lightness(area.Paint.Color) > 0.6 && !area.Paint.Current
+                            ? outline is null ? area.Geometry : new CombinedGeometry(GeometryCombineMode.Union, outline, area.Geometry)
+                            : outline is null ? null : new CombinedGeometry(GeometryCombineMode.Exclude, outline, area.Geometry);
+                return Cache[kind] = new Drawing(new Rect(box[0], box[1], box[2], box[3]), areas, colored, outline);
             }
             catch (Exception e) when (e is IOException or System.Xml.XmlException or FormatException or IndexOutOfRangeException)
             {
@@ -109,31 +115,34 @@ public sealed class Icon : Control
         return style;
     }
 
-    static void Walk(XElement element, Dictionary<string, string> inherited, Matrix transform, List<Shape> shapes)
+    static void Walk(XElement element, Dictionary<string, string> inherited, Matrix transform, List<Area> areas)
     {
         foreach (var e in element.Elements())
         {
             var style = Style(e, inherited);
             var matrix = Transform(Attr(e, "transform")) * transform;
-            var opacity = Number(style, "opacity", 1);
-            if (opacity <= 0 || style.GetValueOrDefault("display") == "none") continue;
+            if (Number(style, "opacity", 1) <= 0 || style.GetValueOrDefault("display") == "none") continue;
             if (e.Name.LocalName == "g")
             {
-                Walk(e, style, matrix, shapes);
+                Walk(e, style, matrix, areas);
                 continue;
             }
-            if (Geometry(e) is not { } geometry) continue;
-            var fill = PaintOf(style.GetValueOrDefault("fill", "#000000"));
-            var stroke = PaintOf(style.GetValueOrDefault("stroke", "none"));
-            if (fill is null && stroke is null) continue;
-            if (geometry is StreamGeometry && style.GetValueOrDefault("fill-rule") == "evenodd")
-                geometry = Avalonia.Media.Geometry.Parse("F0 " + Attr(e, "d"));
-            shapes.Add(new Shape(geometry, fill, stroke, Number(style, "stroke-width", 1),
-                style.GetValueOrDefault("stroke-linecap") switch { "round" => PenLineCap.Round, "square" => PenLineCap.Square, _ => PenLineCap.Flat },
-                style.GetValueOrDefault("stroke-linejoin") switch { "round" => PenLineJoin.Round, "bevel" => PenLineJoin.Bevel, _ => PenLineJoin.Miter },
-                opacity * Number(style, "fill-opacity", 1), matrix));
+            if (Geometry(e, style.GetValueOrDefault("fill-rule") == "evenodd") is not { } geometry) continue;
+            if (PaintOf(style.GetValueOrDefault("fill", "#000000")) is { } fill)
+                areas.Add(new Area(Placed(geometry, matrix), fill));
+            if (PaintOf(style.GetValueOrDefault("stroke", "none")) is { } stroke)
+            {
+                var pen = new Pen(Brushes.Black, Number(style, "stroke-width", 1),
+                    lineCap: style.GetValueOrDefault("stroke-linecap") switch { "round" => PenLineCap.Round, "square" => PenLineCap.Square, _ => PenLineCap.Flat },
+                    lineJoin: style.GetValueOrDefault("stroke-linejoin") switch { "round" => PenLineJoin.Round, "bevel" => PenLineJoin.Bevel, _ => PenLineJoin.Miter });
+                areas.Add(new Area(Placed(geometry.GetWidenedGeometry(pen), matrix), stroke));
+            }
         }
     }
+
+    // In a group: a stroke's widened geometry ignores a transform of its own
+    static Geometry Placed(Geometry geometry, Matrix matrix) =>
+        matrix.IsIdentity ? geometry : new GeometryGroup { Children = { geometry }, Transform = new MatrixTransform(matrix) };
 
     static double Number(Dictionary<string, string> style, string key, double fallback) =>
         style.TryGetValue(key, out var text) && double.TryParse(text.Replace("px", ""), CultureInfo.InvariantCulture, out var v) ? v : fallback;
@@ -147,14 +156,14 @@ public sealed class Icon : Control
         return Color.TryParse(text, out var c) ? new Paint(c, false) : new Paint(Colors.Black, true);
     }
 
-    static Geometry? Geometry(XElement e)
+    static Geometry? Geometry(XElement e, bool evenOdd)
     {
         double N(string name) => double.TryParse(Attr(e, name), CultureInfo.InvariantCulture, out var v) ? v : 0;
         try
         {
             return e.Name.LocalName switch
             {
-                "path" => Attr(e, "d") is { Length: > 0 } d ? Avalonia.Media.Geometry.Parse(d) : null,
+                "path" => Attr(e, "d") is { Length: > 0 } d ? Avalonia.Media.Geometry.Parse((evenOdd ? "F0 " : "") + d) : null,
                 "circle" => new EllipseGeometry(new Rect(N("cx") - N("r"), N("cy") - N("r"), 2 * N("r"), 2 * N("r"))),
                 "ellipse" => new EllipseGeometry(new Rect(N("cx") - N("rx"), N("cy") - N("ry"), 2 * N("rx"), 2 * N("ry"))),
                 "rect" => new RectangleGeometry(new Rect(N("x"), N("y"), N("width"), N("height")), N("rx"), N("ry") is 0 ? N("rx") : N("ry")),
