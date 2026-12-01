@@ -1,0 +1,103 @@
+<!-- What goes on stream for the channel of the panel's tab (BracketFocusBar.py): its top N, projected
+     winners, and what the bracket focus layout zooms to. The focus modes are one segmented
+     control; only the setting of the mode in use is shown next to it, and what the layout shows
+     is on the right. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             x:Class="HyperDrive.App.Panels.BracketFocusBar">
+  <UserControl.Styles>
+    <Style Selector="Border.segments">
+      <Setter Property="Background" Value="{DynamicResource HdWindow}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Padding" Value="2" />
+    </Style>
+    <Style Selector="ToggleButton.segment">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource HdMuted}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="ToggleButton.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HdRaised}" />
+      <Setter Property="Foreground" Value="{DynamicResource HdText}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.segment:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HdAccentSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource HdAccentText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdAccent}" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="ToggleButton.segment:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource HdDisabled}" />
+    </Style>
+    <Style Selector="WrapPanel > StackPanel">
+      <Setter Property="Margin" Value="0,2,14,2" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <!-- What the layout shows, a pill on the right -->
+    <Border x:Name="StatusPill" DockPanel.Dock="Right" VerticalAlignment="Top" MaxWidth="320" Margin="8,2,0,0"
+            Background="{DynamicResource HdAccentSoft}" CornerRadius="14" Padding="10,6">
+      <TextBlock x:Name="Status" FontWeight="Bold" Foreground="{DynamicResource HdAccentText}" TextTrimming="CharacterEllipsis" />
+    </Border>
+    <!-- Wraps its controls, so they don't set the window's width -->
+    <WrapPanel>
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <CheckBox x:Name="LimitCheck" Content="{app:Tr Top}" />
+        <NumericUpDown x:Name="LimitNumber" Minimum="2" Maximum="1024" Value="8" Increment="1" FormatString="0" Width="110" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal">
+        <CheckBox x:Name="ProjectedCheck" Content="{app:Tr Projected}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="{app:Tr Focus}" Classes="muted" FontWeight="Bold" VerticalAlignment="Center"
+                   ToolTip.Tip="{app:Tr 'What the bracket focus layout (layout/bracket_focus) zooms to. Ctrl+click sets and round names to select them.'}" />
+        <Border Classes="segments">
+          <StackPanel x:Name="Segments" Orientation="Horizontal" Spacing="2">
+            <ToggleButton x:Name="ModeAll" Classes="segment" Content="{app:Tr Whole}" ToolTip.Tip="{app:Tr 'Show the whole bracket'}" />
+            <ToggleButton x:Name="ModeSelected" Classes="segment" Content="{app:Tr Selected}"
+                          ToolTip.Tip="{app:Tr 'Zoom to the sets and rounds selected with Ctrl+click, and highlight them'}" />
+            <ToggleButton x:Name="ModeRound" Classes="segment" Content="{app:Tr Round}" ToolTip.Tip="{app:Tr 'Zoom to a round; the arrows step through them'}" />
+            <ToggleButton x:Name="ModeSide" Classes="segment" Content="{app:Tr Side}"
+                          ToolTip.Tip="{app:Tr 'Zoom to the winners side (with the grand final) or the losers side, and dim the other'}" />
+            <ToggleButton x:Name="ModePlayer" Classes="segment" Content="{app:Tr Player}" ToolTip.Tip="{app:Tr 'Zoom to every set of a player, and highlight them'}" />
+            <ToggleButton x:Name="ModeFollow" Classes="segment" Content="{app:Tr Follow}"
+                          ToolTip.Tip="{app:Tr 'Keep zooming to the set on a scoreboard: the one with its start.gg set, or between its two players'}" />
+            <ToggleButton x:Name="ModeTour" Classes="segment" Content="{app:Tr Tour}"
+                          ToolTip.Tip="{app:Tr 'Show the whole bracket, then each round in turn, over and over'}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <!-- The setting of the mode in use -->
+      <StackPanel x:Name="Settings" Orientation="Horizontal" Spacing="6">
+        <Button x:Name="Previous" Content="◀" />
+        <Button x:Name="Next" Content="▶" />
+        <Border x:Name="Sides" Classes="segments">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <ToggleButton x:Name="SideWinners" Classes="segment" Content="{app:Tr Winners}" ToolTip.Tip="{app:Tr 'The winners side and the grand final'}" />
+            <ToggleButton x:Name="SideLosers" Classes="segment" Content="{app:Tr Losers}" ToolTip.Tip="{app:Tr 'The losers side'}" />
+          </StackPanel>
+        </Border>
+        <ComboBox x:Name="Player" MinWidth="160" ToolTip.Tip="{app:Tr 'Zoom to every set of a player, and highlight them'}" />
+        <TextBlock x:Name="ScoreboardLabel" Text="{app:Tr Scoreboard}" VerticalAlignment="Center" />
+        <NumericUpDown x:Name="Scoreboard" Minimum="1" Maximum="99" Value="1" Increment="1" FormatString="0" Width="100"
+                       ToolTip.Tip="{app:Tr 'Scoreboard to follow'}" />
+        <TextBlock x:Name="IntervalLabel" Text="{app:Tr 'Each step'}" VerticalAlignment="Center" />
+        <NumericUpDown x:Name="Interval" Increment="1" Width="110" ToolTip.Tip="{app:Tr 'Time on each step of the tour'}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal">
+        <Button x:Name="ClearSelection" Content="{app:Tr Unselect}" ToolTip.Tip="{app:Tr 'Unselect the sets and rounds selected with Ctrl+click'}" />
+      </StackPanel>
+    </WrapPanel>
+  </DockPanel>
+</UserControl>

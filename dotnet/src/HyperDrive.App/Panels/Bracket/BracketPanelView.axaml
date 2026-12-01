@@ -1,0 +1,132 @@
+<!-- The bracket panel (BracketWidget.py): a header with the channels' tabs, the channel's phase and
+     where it comes from; the focus bar; the bracket, with updating the sets and the zoom over its
+     corners; a pool's standings under it. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.BracketPanelView">
+  <UserControl.Styles>
+    <Style Selector="Border.overlay">
+      <Setter Property="Background" Value="{DynamicResource HdSurface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Padding" Value="3" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="Border.overlay Button">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,3" />
+    </Style>
+    <Style Selector="Rectangle.separator">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Fill" Value="{DynamicResource HdBorder}" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="2,4" />
+    </Style>
+    <Style Selector="TabStrip#ChannelTabs TabStripItem">
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <!-- The header: the channel, its phase and where the phase comes from -->
+    <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource HdRaised}" BorderThickness="0,0,0,1" Padding="8,2">
+      <DockPanel>
+        <Button x:Name="SourceButton" DockPanel.Dock="Right" Classes="chip" CornerRadius="13" VerticalAlignment="Center"
+                ToolTip.Tip="{app:Tr 'Load a phase group from start.gg'}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse x:Name="SourceDot" Width="8" Height="8" VerticalAlignment="Center" />
+            <TextBlock x:Name="SourceText" MaxWidth="300" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Spacing="10" MinWidth="340" Margin="4">
+                <TextBlock x:Name="SourceTitle" FontWeight="Bold" />
+                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                  <TextBlock Text="{app:Tr Phase}" VerticalAlignment="Center" />
+                  <ComboBox x:Name="PhaseSelection" Grid.Column="1" MinWidth="160" HorizontalAlignment="Stretch" />
+                  <Button x:Name="RefreshPhases" Grid.Column="2" ToolTip.Tip="{app:Tr 'Reload the phases'}">
+                    <theming:Icon Kind="refresh" />
+                  </Button>
+                  <TextBlock Grid.Row="1" Text="{app:Tr 'Phase Group'}" VerticalAlignment="Center" />
+                  <ComboBox x:Name="GroupSelection" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" MinWidth="120" HorizontalAlignment="Stretch" />
+                </Grid>
+                <Button x:Name="LoadButton" Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <theming:Icon Kind="download" />
+                    <TextBlock Text="{app:Tr Load}" />
+                  </StackPanel>
+                </Button>
+                <TextBlock x:Name="SourceNote" Classes="muted" TextWrapping="Wrap" MaxWidth="340" />
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <ScrollViewer x:Name="TabsScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" MaxWidth="520">
+            <TabStrip x:Name="ChannelTabs" />
+          </ScrollViewer>
+          <Button x:Name="AddChannel" Classes="bar" Content="+" FontSize="15" VerticalAlignment="Center" />
+          <Rectangle Classes="separator" Height="20" Margin="4,0" />
+          <Button x:Name="PhaseButton" Classes="bar" VerticalAlignment="Center" ToolTip.Tip="{app:Tr 'Show another phase on this channel'}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock x:Name="PhaseName" FontWeight="Bold" FontSize="15" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+              <theming:Icon Kind="chevron_down" Width="12" Height="12" />
+            </StackPanel>
+          </Button>
+          <Border x:Name="PhaseType" Background="{DynamicResource HdRaised}" CornerRadius="8" Padding="8,1" VerticalAlignment="Center">
+            <TextBlock x:Name="PhaseTypeText" Classes="muted" FontSize="11" />
+          </Border>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <!-- What goes on stream: the channel's top N and the focus layout's controls -->
+    <Border x:Name="OnStream" DockPanel.Dock="Top" Background="{DynamicResource HdSurface}" BorderBrush="{DynamicResource HdRaised}"
+            BorderThickness="0,0,0,1" Padding="8,6" />
+    <!-- A pool's standings -->
+    <Border x:Name="Standings" DockPanel.Dock="Bottom" MaxHeight="220" BorderBrush="{DynamicResource HdRaised}" BorderThickness="0,1,0,0"
+            Background="{DynamicResource HdSurface}">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto">
+        <Grid x:Name="StandingsGrid" Margin="8,4" />
+      </ScrollViewer>
+    </Border>
+    <!-- The bracket, with updating the sets and the zoom over its bottom right corner, and players
+         placed by hand in its bottom left -->
+    <Panel x:Name="ViewArea">
+      <Border x:Name="EditsNotice" Classes="overlay" HorizontalAlignment="Left" Margin="12" Padding="10,3,3,3">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{app:Tr 'Some sets have players placed by hand'}" Classes="muted" VerticalAlignment="Center" />
+          <Button x:Name="ClearEdits" Content="{app:Tr 'Clear manual changes'}"
+                  ToolTip.Tip="{app:Tr 'Puts back the players the bracket gives each set, undoing players placed by hand'}" />
+        </StackPanel>
+      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12">
+        <Border x:Name="UpdateBar" Classes="overlay" Padding="3,3,10,3">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="RefreshSets" ToolTip.Tip="{app:Tr 'Update only the set results of the loaded phase groups, without reloading their players'}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="refresh" />
+                <TextBlock Text="{app:Tr 'Update sets'}" />
+              </StackPanel>
+            </Button>
+            <Rectangle Classes="separator" />
+            <CheckBox x:Name="AutoUpdate" Content="{app:Tr 'Auto update'}" />
+            <TextBlock x:Name="AutoUpdateTimer" Classes="muted" VerticalAlignment="Center" MinWidth="130" />
+          </StackPanel>
+        </Border>
+        <Border Classes="overlay">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button x:Name="ZoomOut" Content="−" ToolTip.Tip="{app:Tr 'Zoom out'}" />
+            <TextBlock x:Name="ZoomLabel" Classes="muted" MinWidth="44" TextAlignment="Center" VerticalAlignment="Center" />
+            <Button x:Name="ZoomIn" Content="+" ToolTip.Tip="{app:Tr 'Zoom in'}" />
+            <Button x:Name="Fit" Content="{app:Tr Fit}" ToolTip.Tip="{app:Tr 'Zoom to the whole bracket'}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Panel>
+  </DockPanel>
+</UserControl>
