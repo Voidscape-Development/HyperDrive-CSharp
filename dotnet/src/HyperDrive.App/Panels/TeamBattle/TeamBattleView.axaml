@@ -1,0 +1,58 @@
+<!-- The Crew/Team Battle panel (TeamBattleWidget.py, BattleTeam.ui): the battle's rules and
+     controls on top, the two teams' columns of players under them. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.TeamBattleView">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="FormatString" Value="0" />
+      <Setter Property="Increment" Value="1" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="commandBar">
+      <WrapPanel ItemSpacing="18" LineSpacing="8">
+        <!-- Rules: players, characters, mode, stocks / first to, plays -->
+        <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="2">
+          <TextBlock Classes="label" Text="{app:Tr Players}" />
+          <NumericUpDown x:Name="PlayerNumber" Grid.Column="1" Minimum="0" Maximum="99" Width="110" />
+          <TextBlock Classes="label" Grid.Column="2" Text="{app:Tr Mode}" Margin="12,0,6,0" />
+          <ComboBox x:Name="ModeCombo" Grid.Column="3" MinWidth="260" />
+          <TextBlock x:Name="PlaysLabel" Classes="label" Grid.Column="4" Text="{app:Tr Plays}" Margin="12,0,6,0" />
+          <NumericUpDown x:Name="PlaysNumber" Grid.Column="5" Minimum="1" Maximum="99" Width="110" />
+          <TextBlock Classes="label" Grid.Row="1" Text="{app:Tr Characters}" />
+          <NumericUpDown x:Name="CharacterNumber" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="99" Width="110" />
+          <TextBlock x:Name="LifeLabel" Classes="label" Grid.Row="1" Grid.Column="2" Text="{app:Tr Stocks}" Margin="12,0,6,0" />
+          <NumericUpDown x:Name="LivesNumber" Grid.Row="1" Grid.Column="3" Minimum="0" Maximum="99" Width="110" HorizontalAlignment="Left" />
+        </Grid>
+        <!-- Phase and match -->
+        <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="4">
+          <TextBlock Classes="label" Text="{app:Tr Phase}" />
+          <AutoCompleteBox x:Name="PhaseBox" Grid.Column="1" MinWidth="180" MinimumPrefixLength="0" FilterMode="ContainsOrdinal" />
+          <TextBlock Classes="label" Grid.Row="1" Text="{app:Tr Match}" />
+          <AutoCompleteBox x:Name="MatchBox" Grid.Row="1" Grid.Column="1" MinWidth="180" MinimumPrefixLength="0" FilterMode="ContainsOrdinal" />
+        </Grid>
+        <!-- Resets and options -->
+        <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="6">
+          <Button x:Name="ResetValues" Content="{app:Tr 'Reset Player Mode Values'}" HorizontalAlignment="Stretch" />
+          <Button x:Name="ResetEverything" Grid.Row="1" Content="{app:Tr 'Reset Battle Mode'}" HorizontalAlignment="Stretch" />
+          <Button x:Name="EyeButton" Grid.Column="1" Grid.RowSpan="2" VerticalAlignment="Center" ToolTip.Tip="{app:Tr 'Display options'}">
+            <theming:Icon Kind="eye" Width="18" Height="18" />
+          </Button>
+          <CheckBox x:Name="AutoAdvance" Grid.Column="2" Content="{app:Tr 'Auto advance'}" />
+          <CheckBox x:Name="FirstPlayerStarts" Grid.Column="2" Grid.Row="1" Content="{app:Tr 'First player starts'}" />
+        </Grid>
+      </WrapPanel>
+    </Border>
+    <ScrollViewer>
+      <Grid x:Name="Teams" ColumnDefinitions="*,12,*" Margin="10" />
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
