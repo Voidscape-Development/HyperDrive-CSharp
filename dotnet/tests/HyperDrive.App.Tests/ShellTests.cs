@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Dock.Model.Controls;
 using Dock.Model.Core;
 using HyperDrive.App.Docking;
@@ -24,6 +25,20 @@ public class ShellTests
         window.CaptureRenderedFrame()?.Save(path);
 #pragma warning restore CS0618
         return path;
+    }
+
+    [AvaloniaFact]
+    public void PicksAnEventFromAList()
+    {
+        var owner = new Avalonia.Controls.Window();
+        owner.Show();
+        var pick = InputDialog.Pick(owner, "Select an event", "Genesis", ["Singles", "Doubles"], selected: 1);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var dialog = owner.OwnedWindows.Single();
+        var ok = dialog.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.IsDefault);
+        ok.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, pick.Result);
     }
 
     [AvaloniaFact]

@@ -7,6 +7,7 @@ using HyperDrive.App.Docking;
 using HyperDrive.App.Panels;
 using HyperDrive.App.Services;
 using HyperDrive.App.Windows;
+using HyperDrive.Core.Tournament;
 using AppTheme = HyperDrive.App.Theming.Theme;
 
 namespace HyperDrive.App.Views;
@@ -19,6 +20,7 @@ namespace HyperDrive.App.Views;
 public partial class MainWindow : Window
 {
     readonly AppServices _app;
+    TournamentEventLookup? _lookup;
     readonly DockFactory _factory;
     readonly Workspaces _workspaces;
     readonly HashSet<string> _activities = [];
@@ -141,12 +143,33 @@ public partial class MainWindow : Window
         {
             var url = await InputDialog.Ask(this, Tr.App("Set tournament"), Tr.App("The event's link (start.gg):"),
                 _app.Settings.Get<string?>("TOURNAMENT_URL", null) ?? "");
-            if (url is not null) _app.WebActions.LoadTournament(url);
+            // A tournament, short link or slug picks one of its events first
+            if (TournamentEventLookup.Parse(url) is { Kind: TournamentInput.TournamentKind } parsed) await PickEvent(parsed);
+            else if (url is not null) _app.WebActions.LoadTournament(url);
         }));
         if (tdm.Provider is null) return menu;
         menu.Items.Add(Item(Tr.App("Repull entrants"), () => _app.DashboardActions.RepullEntrants()));
         menu.Items.Add(Item(Tr.App("Unload tournament"), () => _app.DashboardActions.UnloadTournament()));
         return menu;
+    }
+
+    async Task PickEvent(TournamentInput parsed)
+    {
+        _lookup ??= new(_app.Root, http: _app.Http, logger: _app.Log);
+        JsonObject result;
+        try { result = await Task.Run(() => _lookup.FetchTournamentEvents(parsed)); }
+        catch (TournamentLookupException e)
+        {
+            await Message(Tr.App("Select an event"), Tr.App(e.Code == TournamentEventLookup.ErrorNoEvents
+                ? "This tournament has no events." : "The tournament could not be found. Check the link or slug and try again."));
+            return;
+        }
+        var events = result["events"]!.AsArray().Select(e => e!.AsObject()).ToList();
+        var labels = events.Select(e => string.Join(" · ", new[] { Core.Json.PyText(e["name"] ?? ""), Core.Json.PyText(e["game"] ?? ""),
+            Tr.App("{0} entrants").Replace("{0}", Core.Json.PyText(e["numEntrants"] ?? 0)) }.Where(s => s != ""))).ToList();
+        var selected = Math.Max(0, events.FindIndex(e => TournamentEventLookup.IsSameEvent((string?)e["url"], parsed.EventUrl)));
+        if (await InputDialog.Pick(this, Tr.App("Select an event"), Core.Json.PyText(result["tournamentName"] ?? ""), labels, selected) is { } i)
+            _app.WebActions.LoadTournament((string)events[i]["url"]!);
     }
 
     MenuFlyout CompletedSetsMenu()
@@ -307,6 +330,18 @@ public static class InputDialog
         string? result = null;
         var dialog = Dialog(title, label, box, () => result = box.Text ?? "", cancel: true);
         box.AttachedToVisualTree += (_, _) => box.Focus();
+        await dialog.ShowDialog(owner);
+        return result;
+    }
+
+    /// <summary>The index of the item picked, or null when cancelled.</summary>
+    public static async Task<int?> Pick(Window owner, string title, string label, IReadOnlyList<string> items, int selected = 0)
+    {
+        var list = new ListBox { ItemsSource = items, SelectedIndex = selected, MinWidth = 380, MaxHeight = 400 };
+        int? result = null;
+        var dialog = Dialog(title, label, list, () => result = list.SelectedIndex >= 0 ? list.SelectedIndex : null, cancel: true);
+        list.DoubleTapped += (_, _) => { result = list.SelectedIndex >= 0 ? list.SelectedIndex : null; dialog.Close(); };
+        list.AttachedToVisualTree += (_, _) => list.Focus();
         await dialog.ShowDialog(owner);
         return result;
     }
