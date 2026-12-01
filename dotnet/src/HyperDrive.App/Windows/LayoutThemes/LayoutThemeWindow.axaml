@@ -1,0 +1,115 @@
+<!-- The layout themes window (LayoutThemeWindow.py): the themes on the left, the theme's options in
+     tabs in the middle, a preview on the right. The options are made from the schema, in code. -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:HyperDrive.App" xmlns:theming="using:HyperDrive.App.Theming"
+        x:Class="HyperDrive.App.Windows.LayoutThemeWindow"
+        Title="{app:Tr 'Layout Themes', Context=layout_themes}" Width="1260" Height="760" MinWidth="900" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource HdWindow}" Foreground="{DynamicResource HdText}" FontFamily="{DynamicResource HdFont}">
+  <Window.Styles>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="0.6" />
+      <Setter Property="Foreground" Value="{DynamicResource HdMuted}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HdAccentSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource HdText}" />
+    </Style>
+    <Style Selector="TabItem">
+      <Setter Property="Padding" Value="7,6" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="34" />
+    </Style>
+    <Style Selector="Border.group">
+      <Setter Property="Background" Value="{DynamicResource HdSurface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Padding" Value="8,8,8,6" />
+      <Setter Property="Margin" Value="0,0,6,12" />
+    </Style>
+  </Window.Styles>
+  <Grid ColumnDefinitions="228,*,300">
+    <!-- The themes -->
+    <Border Background="{DynamicResource HdSurface}" BorderBrush="{DynamicResource HdBorder}" BorderThickness="0,0,1,0" Padding="10,14,10,10">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="6,0,0,4">
+          <Button x:Name="NewButton" DockPanel.Dock="Right" Classes="bar" ToolTip.Tip="{app:Tr 'New theme from the one in use...', Context=layout_themes}">
+            <theming:Icon Kind="plus" />
+          </Button>
+          <Button x:Name="ImportButton" DockPanel.Dock="Right" Classes="bar" ToolTip.Tip="{app:Tr 'Import a theme file...', Context=layout_themes}">
+            <theming:Icon Kind="download" />
+          </Button>
+          <TextBlock x:Name="YourThemes" Classes="heading" />
+        </DockPanel>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel x:Name="Cards" Spacing="2" />
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <!-- The theme's options -->
+    <DockPanel Grid.Column="1" Margin="20,16,14,0">
+      <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+            <Button x:Name="DuplicateButton" ToolTip.Tip="{app:Tr 'Starts a new theme from this one', Context=layout_themes}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="copy" />
+                <TextBlock Text="{app:Tr Duplicate, Context=layout_themes}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="ExportButton" ToolTip.Tip="{app:Tr 'Saves the theme in use to a file you can share', Context=layout_themes}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="export" />
+                <TextBlock Text="{app:Tr 'Export...', Context=layout_themes}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="DeleteButton" ToolTip.Tip="{app:Tr Delete, Context=layout_themes}">
+              <theming:Icon Kind="cancel" />
+            </Button>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock x:Name="NameLabel" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+            <Border x:Name="BuiltinBadge" Background="{DynamicResource HdRaised}" BorderBrush="{DynamicResource HdBorder}" BorderThickness="1"
+                    CornerRadius="9" Padding="8,1" VerticalAlignment="Center">
+              <TextBlock Text="{app:Tr Built-in, Context=layout_themes}" FontSize="11" Foreground="{DynamicResource HdMuted}" />
+            </Border>
+            <Button x:Name="RenameButton" Classes="bar" VerticalAlignment="Center" ToolTip.Tip="{app:Tr 'Rename...', Context=layout_themes}">
+              <theming:Icon Kind="pencil" />
+            </Button>
+          </StackPanel>
+        </DockPanel>
+        <StackPanel x:Name="Banners" Spacing="8" />
+        <TextBox x:Name="Search" PlaceholderText="{app:Tr 'Find an option in any section', Context=layout_themes}">
+          <TextBox.InnerLeftContent>
+            <theming:Icon Kind="search" Margin="8,0,0,0" TextElement.Foreground="{DynamicResource HdMuted}" />
+          </TextBox.InnerLeftContent>
+        </TextBox>
+      </StackPanel>
+      <TabControl x:Name="Tabs" Padding="0,8,0,0" />
+    </DockPanel>
+
+    <!-- The preview -->
+    <Border Grid.Column="2" Background="{DynamicResource HdSurface}" BorderBrush="{DynamicResource HdBorder}" BorderThickness="1,0,0,0" Padding="14,16,14,14">
+      <DockPanel>
+        <TextBlock x:Name="ApproximationNote" DockPanel.Dock="Bottom" Classes="muted" TextWrapping="Wrap" FontSize="12"
+                   Text="{app:Tr 'An approximation drawn by HyperDrive. Your layouts in OBS update live as well.', Context=layout_themes}" />
+        <StackPanel Spacing="10">
+          <DockPanel>
+            <ComboBox x:Name="PreviewKind" DockPanel.Dock="Right" MinWidth="140" />
+            <TextBlock x:Name="PreviewHeading" Classes="heading" />
+          </DockPanel>
+          <ContentControl x:Name="PreviewHost" />
+          <TextBlock x:Name="AlsoShown" Classes="heading" Margin="0,6,0,0" />
+          <UniformGrid x:Name="Thumbnails" Columns="2" HorizontalAlignment="Left" />
+          <CheckBox x:Name="HighlightCheck" Content="{app:Tr 'Point at what an option changes', Context=layout_themes}"
+                    ToolTip.Tip="{app:Tr 'Hovering an option, or tabbing to it, outlines what it changes in the preview and dims the rest', Context=layout_themes}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>
