@@ -134,7 +134,7 @@ public sealed class ScoreboardGames(AppServices app, ScoreboardView scoreboard)
         Edited();
     }
 
-    void Edited(bool fromScoreboard = false)
+    public void Edited(bool fromScoreboard = false)
     {
         Export();
         if (!fromScoreboard)

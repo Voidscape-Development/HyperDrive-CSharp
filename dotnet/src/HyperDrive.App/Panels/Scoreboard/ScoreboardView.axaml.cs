@@ -51,6 +51,10 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
     public int Number { get; }
     int IStationScoreboard.ScoreboardNumber => Number;
     public GameReport Games => GamesController.Report;
+
+    // For the stage strike, which sets each game's stage, and the stream queue
+    public void GamesEdited() => GamesController.Edited();
+    void IScoreboard.CommandClearAll() => CommandClearAll();
     public ScoreboardGames GamesController { get; }
     public StatsUtil Stats { get; }
     public List<PlayerCard> Team1 { get; } = [];
