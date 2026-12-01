@@ -123,7 +123,7 @@ public class DisplayControlsTests
     {
         using var root = new TestRoot();
         var app = root.Services();
-        var controls = app.WebActions.DisplayControls;
+        var controls = app.DisplayControls;
         controls.AddGroups(["main stage", "top 8"]);
         controls.Set("group", "top 8", "hide");
         controls.Set("folder", "bracket", "hide");

@@ -64,7 +64,7 @@ public class StreamQueueTests
             return board;
         };
         app.Scoreboards.SetAmount(2);
-        var queue = app.WebActions.StreamQueueController;
+        var queue = app.StreamQueue;
         queue.Model.SetProviderQueues(new JsonObject
         {
             ["main"] = new JsonArray(Set(1, "Alpha", "Bravo", state: 2, station: 1), Set(2, "Charlie", "Delta"), Set(3, "Echo", "Foxtrot", match: "Losers Final")),
@@ -260,7 +260,7 @@ public class StreamQueueTests
         var window = new MainWindow(app) { Width = 1100, Height = 650 };
         window.Show();
         app.Scoreboards.SetAmount(2);
-        var queue = app.WebActions.StreamQueueController;
+        var queue = app.StreamQueue;
         queue.Model.SetProviderQueues(new JsonObject
         {
             ["main"] = new JsonArray(Set(1, "Alpha", "Bravo", state: 2, station: 1), Set(2, "Charlie", "Delta", state: 6, station: 3),

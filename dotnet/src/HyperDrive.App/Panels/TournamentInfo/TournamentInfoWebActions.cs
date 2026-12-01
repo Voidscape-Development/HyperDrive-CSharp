@@ -10,13 +10,13 @@ public sealed partial class DashboardActions
     /// <summary>Fields by their key: numbers, dates as yyyy-MM-dd, the location type, texts.</summary>
     public override object? TournamentInfoSet(JsonObject body) => Py.Gui(app, () =>
     {
-        TournamentInfoPanel.For(app).SetFromDashboard(body);
+        app.TournamentInfo.SetFromDashboard(body);
         return "OK";
     });
 
     public override object? TournamentInfoAction(string action) => Py.Gui(app, () =>
     {
-        var info = TournamentInfoPanel.For(app);
+        var info = app.TournamentInfo;
         switch (action)
         {
             case "load" or "download_icon" when app.Tournament.Provider is null:

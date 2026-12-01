@@ -20,7 +20,7 @@ public partial class DisplayControlsView : UserControl
     {
         InitializeComponent();
         _app = app;
-        _controls = app.WebActions.DisplayControls;
+        _controls = app.DisplayControls;
         GroupsHeader.SetValue(ToolTip.TipProperty, Tr.App("Layouts with ?display=<group> in their URL are also hidden with their group"));
         ShowAll.Click += (_, _) => _controls.SetAll(ActionShow);
         HideAll.Click += (_, _) => _controls.SetAll(ActionHide);

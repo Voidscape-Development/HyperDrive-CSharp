@@ -43,6 +43,26 @@ public sealed class AppServices : IAsyncDisposable
     public WebActions WebActions { get; }
     public DashboardActions DashboardActions { get; }
     public Scoreboards Scoreboards { get; }
+
+    // The panels' models: made once, by the first that needs them (their panel or a web action)
+    readonly Lazy<Panels.PlayerList> _playerList;
+    readonly Lazy<Panels.TeamBattle> _teamBattle;
+    readonly Lazy<Panels.BracketManager> _bracket;
+    readonly Lazy<TournamentInfo> _tournamentInfo;
+    readonly Lazy<Panels.Stage.StageStrikes> _stage;
+    readonly Lazy<Panels.Commentary.Commentators> _commentary;
+    readonly Lazy<Panels.StreamQueueController> _streamQueue;
+    readonly Lazy<Panels.DisplayControls> _displayControls;
+    public Panels.PlayerList PlayerList => _playerList.Value;
+    public Panels.TeamBattle TeamBattle => _teamBattle.Value;
+    public Panels.BracketManager Bracket => _bracket.Value;
+    public TournamentInfo TournamentInfo => _tournamentInfo.Value;
+    /// <summary>The scoreboards' stage strikes and the ruleset editor's state.</summary>
+    public Panels.Stage.StageStrikes Stage => _stage.Value;
+    public Panels.Commentary.Commentators Commentary => _commentary.Value;
+    public Panels.StreamQueueController StreamQueue => _streamQueue.Value;
+    /// <summary>The display controls; every change is broadcast to the clients as display_state.</summary>
+    public Panels.DisplayControls DisplayControls => _displayControls.Value;
     public UiDispatcher Ui { get; } = new();
     public HyperDriveServer? Server { get; private set; }
 
@@ -70,6 +90,19 @@ public sealed class AppServices : IAsyncDisposable
             SynchronizationContext.Current, logger: Log);
         Wiki = new Wiki(Root, Log);
         Scoreboards = new Scoreboards(State);
+        _playerList = new(() => Panels.PlayerList.Create(this));
+        _teamBattle = new(() => Panels.TeamBattle.Create(this));
+        _bracket = new(() => Panels.BracketManager.Create(this));
+        _tournamentInfo = new(() => Panels.TournamentInfoPanel.Create(this));
+        _stage = new(() => new Panels.Stage.StageStrikes(this));
+        _commentary = new(() => new Panels.Commentary.Commentators(this));
+        _streamQueue = new(() => new Panels.StreamQueueController(this));
+        _displayControls = new(() =>
+        {
+            var controls = new Panels.DisplayControls(Settings, State, Path.Combine(Root, "layout"));
+            controls.Changed += () => Server?.BroadcastDisplayState(controls.AllState());
+            return controls;
+        });
         WebActions = new WebActions(this);
         DashboardActions = new DashboardActions(this);
     }

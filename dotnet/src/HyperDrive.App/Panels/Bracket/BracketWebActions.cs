@@ -10,7 +10,7 @@ namespace HyperDrive.App.Web;
 // The bracket's web actions (WebServerActions.py's BRACKET and BRACKET FOCUS)
 public sealed partial class WebActions
 {
-    BracketManager Bracket => BracketManager.For(app);
+    BracketManager Bracket => app.Bracket;
 
     /// <summary>Loads the main channel's start.gg phase group again (the first one of the event
     /// when it shows none). Runs in a worker thread: the provider's requests take a while; only
@@ -94,7 +94,7 @@ public sealed partial class WebActions
 // The bracket's dashboard actions (WebDashboard.py's Bracket), on the UI thread
 public sealed partial class DashboardActions
 {
-    BracketManager Bracket => BracketManager.For(app);
+    BracketManager Bracket => app.Bracket;
 
     object? OnUi(Func<object?> fn) => app.Ui.Invoke(fn, ActionRegistry.GuiTimeout);
 

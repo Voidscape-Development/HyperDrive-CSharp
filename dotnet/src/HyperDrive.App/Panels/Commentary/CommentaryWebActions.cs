@@ -10,11 +10,9 @@ namespace HyperDrive.App.Web;
 /// commentator's data is done on the UI thread after the answer.</summary>
 public sealed partial class WebActions
 {
-    Commentators? _commentary;
     Core.Tournament.CommentaryPreview? _preview;
 
-    /// <summary>The commentators (the Commentary panel's).</summary>
-    public Commentators Commentary => _commentary ??= new Commentators(app);
+    Commentators Commentary => app.Commentary;
 
     public override object? SetCommentaryData(int commentator, JsonObject body)
     {
@@ -52,8 +50,8 @@ public sealed partial class DashboardActions
 
     public override object? CommentaryOptions() => OnUi(() => new JsonObject
     {
-        ["commentators"] = app.WebActions.Commentary.Count,
-        ["characters"] = app.WebActions.Commentary.CharactersPerPlayer,
+        ["commentators"] = app.Commentary.Count,
+        ["characters"] = app.Commentary.CharactersPerPlayer,
     });
 
     // Python's int(): whole numbers and their text, else nothing
@@ -68,7 +66,7 @@ public sealed partial class DashboardActions
 
     public override object? CommentarySetOptions(JsonObject body) => OnUi<object?>(() =>
     {
-        var commentary = app.WebActions.Commentary;
+        var commentary = app.Commentary;
         if (Number(body["commentators"]) is { } count) commentary.SetCount(Math.Max(1, count));
         if (Number(body["characters"]) is { } characters) commentary.SetCharacters(Math.Max(0, characters));
         return "OK";

@@ -11,10 +11,7 @@ namespace HyperDrive.App.Web;
 /// its own actions.</summary>
 public sealed partial class WebActions
 {
-    StageStrikes? _stage;
-
-    /// <summary>The scoreboards' stage strikes and the ruleset editor's state (the Stage panel's).</summary>
-    public StageStrikes Stage => _stage ??= new StageStrikes(app);
+    StageStrikes Stage => app.Stage;
 
     /// <summary>A scoreboard number for stage striking, 1 without one; 404 if there's no such scoreboard.</summary>
     int StrikeNumber(int scoreboard) =>

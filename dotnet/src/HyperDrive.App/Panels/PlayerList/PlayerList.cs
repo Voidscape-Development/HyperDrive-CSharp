@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using HyperDrive.App.Services;
 
@@ -138,10 +137,8 @@ public sealed class PlayerListSlot
 public sealed class PlayerList
 {
     public const int MaxValue = 99;
-    static readonly ConditionalWeakTable<AppServices, PlayerList> Lists = [];
-
-    /// <summary>The program's player list (player_list), made by its panel or its dashboard actions.</summary>
-    public static PlayerList For(AppServices app) => Lists.GetValue(app, a =>
+    /// <summary>The program's player list (player_list): AppServices.PlayerList.</summary>
+    internal static PlayerList Create(AppServices a)
     {
         // The slots start as just their titles, so a top 8 fits on screen
         var list = new PlayerList(a, "player_list", startCollapsed: true);
@@ -150,7 +147,7 @@ public sealed class PlayerList
         list.SetSlotNumber(8);
         a.Games.GameLoaded += () => Py.OnUi(list.SetDefaultsFromAssets);
         return list;
-    });
+    }
 
     readonly AppServices _app;
     readonly List<PlayerListSlot> _slots = [];

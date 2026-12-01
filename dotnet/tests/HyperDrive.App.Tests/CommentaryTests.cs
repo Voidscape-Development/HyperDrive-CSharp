@@ -20,7 +20,7 @@ public class CommentaryTests
     {
         using var root = new TestRoot();
         var app = TestGame.Load(root);
-        var commentary = app.WebActions.Commentary;
+        var commentary = app.Commentary;
 
         // Two to start with, each with what an empty player card exports
         Assert.Equal(2, commentary.Count);
@@ -76,7 +76,7 @@ public class CommentaryTests
     {
         using var root = new TestRoot();
         var app = TestGame.Load(root);
-        var commentary = app.WebActions.Commentary;
+        var commentary = app.Commentary;
         app.Players.AddPlayers([JsonNode.Parse("""
             {"gamerTag": "Azure", "prefix": "HD", "name": "Ana", "twitter": "azure_hd", "pronoun": "she/her",
              "country_code": "BR", "state_code": "SP", "socials": {"twitch": "azuretv"},
@@ -101,7 +101,7 @@ public class CommentaryTests
         // Data from the web goes over what's there; a commentator past the last is added
         Assert.Equal("OK", Run(app, "set_commentary_data", new() { ["commentator"] = "3", ["gamerTag"] = "Guest", ["pronoun"] = "they/them" }));
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(3, app.WebActions.Commentary.Count);
+        Assert.Equal(3, app.Commentary.Count);
         Assert.Equal("Guest", (string?)State(app, "commentary.3.name"));
         Assert.Equal("they/them", (string?)State(app, "commentary.3.pronoun"));
         Assert.Equal("ERROR : index can't be lower than 1", actions.SetCommentaryData(0, []));
@@ -147,12 +147,12 @@ public class CommentaryTests
         var dashboard = app.DashboardActions;
         Assert.Equal("""{"commentators":2,"characters":1}""", ((JsonNode)dashboard.CommentaryOptions()!).ToJsonString());
         Assert.Equal("OK", dashboard.CommentarySetOptions(new() { ["commentators"] = "4", ["characters"] = 2 }));
-        Assert.Equal(4, app.WebActions.Commentary.Count);
-        Assert.Equal(2, app.WebActions.Commentary.CharactersPerPlayer);
+        Assert.Equal(4, app.Commentary.Count);
+        Assert.Equal(2, app.Commentary.CharactersPerPlayer);
         // At least one commentator; not a number changes nothing
         Assert.Equal("OK", dashboard.CommentarySetOptions(new() { ["commentators"] = 0, ["characters"] = "many" }));
-        Assert.Equal(1, app.WebActions.Commentary.Count);
-        Assert.Equal(2, app.WebActions.Commentary.CharactersPerPlayer);
+        Assert.Equal(1, app.Commentary.Count);
+        Assert.Equal(2, app.Commentary.CharactersPerPlayer);
 
         // Without a tournament, no stats: the players' media only
         var preview = (JsonObject)app.WebActions.CommentaryPreview(JsonNode.Parse("""{"teams": [[{"name": "Azure", "team": "HD"}], [{"name": "Other"}]]}""")!.AsObject())!;
@@ -170,7 +170,7 @@ public class CommentaryTests
             {"gamerTag": "Azure", "prefix": "HD", "name": "Ana", "twitter": "azure_hd", "pronoun": "she/her",
              "country_code": "BR", "state_code": "SP", "mains": {"ssbu": [["Luigi", 1, ""]]}}
             """)!.AsObject()]);
-        app.WebActions.Commentary.LoadFromTag(0, "Azure", false);
+        app.Commentary.LoadFromTag(0, "Azure", false);
         var (window, view) = TestGame.Show<CommentaryView>(app, "commentary");
         var cards = view.CardViews.ToList();
         Assert.Equal(2, cards.Count);
@@ -199,18 +199,18 @@ public class CommentaryTests
         Assert.Same(cards[0], view.CardViews.First());
 
         // Display options: no real names, compact cards
-        app.WebActions.Commentary.SetShown("show_name", false);
+        app.Commentary.SetShown("show_name", false);
         Assert.False(Find<TextBox>(cards[0], "RealNameBox").IsVisible);
         Assert.True(Find<AutoCompleteBox>(cards[0], "PronounBox").IsVisible);
-        app.WebActions.Commentary.SetCompact(true);
+        app.Commentary.SetCompact(true);
         Assert.False(Find<AutoCompleteBox>(cards[0], "PronounBox").IsVisible);
         Assert.True(Find<StackPanel>(cards[0], "CharacterRows").IsVisible);
         Assert.True(File.Exists(ShellTests.Screenshot(window, "commentary-compact")));
         // A card shows its details again
         TestGame.Click(window, Find<Button>(cards[0], "DetailsButton"));
         Assert.True(Find<AutoCompleteBox>(cards[0], "PronounBox").IsVisible);
-        app.WebActions.Commentary.SetCompact(false);
-        app.WebActions.Commentary.SetShown("show_name", true);
+        app.Commentary.SetCompact(false);
+        app.Commentary.SetShown("show_name", true);
 
         app.Settings.Set("appearance.theme", "light");
         Theming.Theme.Apply(Application.Current!, app.Settings);

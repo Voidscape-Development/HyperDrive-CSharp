@@ -8,7 +8,7 @@ namespace HyperDrive.App.Panels;
 /// event's standings or by hand.</summary>
 public sealed class PlayerListPanel : AppPanel
 {
-    public PlayerListPanel(AppServices app) : base(app, "player_list", "Player List") => List = PlayerList.For(app);
+    public PlayerListPanel(AppServices app) : base(app, "player_list", "Player List") => List = app.PlayerList;
 
     public PlayerList List { get; }
 

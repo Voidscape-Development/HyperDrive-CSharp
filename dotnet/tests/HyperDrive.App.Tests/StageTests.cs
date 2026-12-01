@@ -140,7 +140,7 @@ public class StageTests
     {
         using var root = new TestRoot();
         var app = TestGame.Load(root);
-        var stage = app.WebActions.Stage;
+        var stage = app.Stage;
         var (window, view) = Show(app);
 
         Assert.Equal(TestGame.Stages.Length, view.Tiles.Count);
@@ -277,9 +277,9 @@ public class StageTests
     {
         using var root = new TestRoot();
         var app = TestGame.Load(root);
-        app.WebActions.Stage.StartGGRulesets = [Genesis];
-        app.WebActions.Stage.LoadRulesets();
-        app.WebActions.Stage.Select("Genesis");
+        app.Stage.StartGGRulesets = [Genesis];
+        app.Stage.LoadRulesets();
+        app.Stage.Select("Genesis");
         var (window, view) = Show(app, 760, 1200);
         Assert.True(view.IsNarrow);
         Assert.True(File.Exists(ShellTests.Screenshot(window, "stage-narrow")));
@@ -306,7 +306,7 @@ public class StageTests
              {"name": "Other game", "videogame": "melee", "neutralStages": []}]
             """);
         var app = TestGame.Load(root);
-        var stage = app.WebActions.Stage;
+        var stage = app.Stage;
         Assert.Equal(["Local"], stage.Choices.Where(c => !c.StartGG).Select(c => c.Name));
         stage.Select("Local");
         Assert.Equal(["smashville", "battlefield"], stage.Neutral);
@@ -331,7 +331,7 @@ public class StageTests
     {
         using var root = new TestRoot();
         var app = TestGame.Load(root);
-        var stage = app.WebActions.Stage;
+        var stage = app.Stage;
         stage.StartGGRulesets = [Genesis];
         stage.LoadRulesets();
         stage.Select("Genesis");
@@ -388,7 +388,7 @@ public class StageTests
     {
         using var root = new TestRoot();
         var app = TestGame.Load(root);
-        var stage = app.WebActions.Stage;
+        var stage = app.Stage;
         stage.StartGGRulesets = [Genesis];
         stage.LoadRulesets();
         stage.Select("Genesis");

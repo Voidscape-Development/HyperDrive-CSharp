@@ -10,10 +10,7 @@ namespace HyperDrive.App.Web;
 // The stream queue's web actions (WebServerActions.py)
 public sealed partial class WebActions
 {
-    StreamQueueController? _streamQueue;
-
-    /// <summary>The stream queue, made with the panel (or by the first action that needs it).</summary>
-    public StreamQueueController StreamQueueController => _streamQueue ??= new StreamQueueController(app);
+    StreamQueueController StreamQueueController => app.StreamQueue;
 
     /// <summary>Python's int() of a value, or fallback when it isn't one (WebDashboard.Number).</summary>
     internal static int? QueueNumber(JsonNode? value, int? fallback = null)
@@ -56,7 +53,7 @@ public sealed partial class WebActions
 // saves and applies them
 public sealed partial class DashboardActions
 {
-    StreamQueueController StreamQueueController => app.WebActions.StreamQueueController;
+    StreamQueueController StreamQueueController => app.StreamQueue;
 
     public override object? StreamQueueOptions() => new JsonObject
     {

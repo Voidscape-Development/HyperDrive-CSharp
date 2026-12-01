@@ -25,7 +25,7 @@ public partial class StreamQueueView : UserControl
     {
         InitializeComponent();
         _app = app;
-        _queue = app.WebActions.StreamQueueController;
+        _queue = app.StreamQueue;
         _queue.Confirm = (title, text) => StreamQueueDialogs.Confirm(this, title, text);
         Empty.Text = Tr.App("No streams yet. Streams in start.gg's stream queue show up here, or add one with +.");
         AfterSet.ItemsSource = AfterSetModes.Select(m => Tr.App(m.Label)).ToList();

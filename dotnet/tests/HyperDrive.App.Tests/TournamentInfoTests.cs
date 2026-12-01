@@ -54,7 +54,7 @@ public class TournamentInfoTests
         var window = new MainWindow(app) { Width = 1280, Height = 980 };
         window.Show();
         var view = TeamBattleTests.ShowPanel<TournamentInfoView>(window, "tournament_info");
-        var info = TournamentInfoPanel.For(app);
+        var info = app.TournamentInfo;
         T Find<T>(string name) where T : Control => view.FindControl<T>(name)!;
         string? Info(string key) => app.State.Get($"tournamentInfo.{key}") is { } v ? Core.Json.PyText(v) : null;
         FieldBlock Block(string keys) => view.GetVisualDescendants().OfType<FieldBlock>().Single(b => b.Keys == keys);
@@ -188,7 +188,7 @@ public class TournamentInfoTests
             {"tournamentName": "Weekly #12", "numEntrants": "42", "startAt": "2026-03-01", "endAt": "not a date",
              "locationType": "online", "hashtag": "#weekly"}
             """)!.AsObject()));
-        var info = TournamentInfoPanel.For(app);
+        var info = app.TournamentInfo;
         Assert.Equal("Weekly #12", (string?)app.State.Get("tournamentInfo.tournamentName"));
         Assert.Equal(42, (int)app.State.Get("tournamentInfo.numEntrants")!);
         Assert.Equal(new DateOnly(2026, 3, 1), info.FieldValue("startAt"));

@@ -40,7 +40,7 @@ public partial class StageView : UserControl
     public StageView(AppServices app)
     {
         _app = app;
-        _model = app?.WebActions.Stage!;
+        _model = app?.Stage!;
         InitializeComponent();
         if (app is null) return;
 

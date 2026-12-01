@@ -10,7 +10,7 @@ public sealed class BracketPanel : AppPanel
 {
     public BracketPanel(AppServices app) : base(app, "bracket", "Bracket")
     {
-        Manager = BracketManager.For(app);
+        Manager = app.Bracket;
     }
 
     public BracketManager Manager { get; }

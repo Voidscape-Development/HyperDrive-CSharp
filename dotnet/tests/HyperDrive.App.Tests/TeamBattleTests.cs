@@ -38,7 +38,7 @@ public class TeamBattleTests
     {
         using var root = new TestRoot();
         var app = Services(root);
-        var w = TeamBattle.For(app);
+        var w = app.TeamBattle;
         JsonNode? Get(string key) => app.State.Get(key);
         List<int> Stocks(int team) => [.. w.Players(team).Select(p => p.Spinner)];
         List<bool> Eliminated(int team) => [.. w.Players(team).Select(p => p.IsEliminated)];
@@ -288,8 +288,8 @@ public class TeamBattleTests
         // A scoring mode keeps limited plays unless "limited" says otherwise
         dashboard.TeamBattleSetOptions(JsonNode.Parse("""{"limited": true, "plays": 2}""")!.AsObject());
         dashboard.TeamBattleSetOptions(JsonNode.Parse("""{"mode": "STOCK_POOL"}""")!.AsObject());
-        Assert.Equal(TeamBattleMode.StockPoolLimited, TeamBattle.For(app).Mode);
-        Assert.Equal(2, TeamBattle.For(app).PlaysValue);
+        Assert.Equal(TeamBattleMode.StockPoolLimited, app.TeamBattle.Mode);
+        Assert.Equal(2, app.TeamBattle.PlaysValue);
         dashboard.TeamBattleSetOptions(JsonNode.Parse("""{"limited": false}""")!.AsObject());
 
         Assert.Equal(400, Assert.Throws<ActionError>(() => web.TeamBattleScoreup("3")).Status);
@@ -325,7 +325,7 @@ public class TeamBattleTests
         var window = new MainWindow(app) { Width = 1280, Height = 860 };
         window.Show();
         var view = ShowPanel<TeamBattleView>(window, "team_battle");
-        var battle = TeamBattle.For(app);
+        var battle = app.TeamBattle;
         battle.SetPlayersPerTeam(3);
         battle.SetTeamName(1, "Team Azure");
         battle.SetTeamName(2, "Team Crimson");

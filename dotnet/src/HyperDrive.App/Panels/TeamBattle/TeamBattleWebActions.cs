@@ -7,7 +7,7 @@ namespace HyperDrive.App.Web;
 /// <summary>The Crew/Team Battle's web actions (WebServerActions.py). They run on the UI thread.</summary>
 public sealed partial class WebActions
 {
-    TeamBattle Battle => TeamBattle.For(app);
+    TeamBattle Battle => app.TeamBattle;
 
     /// <summary>HyperDrive's team number (1 or 2), or an error.</summary>
     static int BattleTeam(JsonNode? team) =>
@@ -66,7 +66,7 @@ public sealed partial class DashboardActions
 {
     public override object? TeamBattleOptions() => Py.Gui(app, () =>
     {
-        var battle = TeamBattle.For(app);
+        var battle = app.TeamBattle;
         return new JsonObject
         {
             // The scoring mode, and whether only some players play
@@ -82,7 +82,7 @@ public sealed partial class DashboardActions
 
     public override object? TeamBattleSetOptions(JsonObject body) => Py.Gui(app, () =>
     {
-        var battle = TeamBattle.For(app);
+        var battle = app.TeamBattle;
         var mode = battle.Mode;
         // A scoring mode keeps limited plays unless "limited" says otherwise
         if (TeamBattleModes.FromStateName(body["mode"] is JsonValue m && m.TryGetValue(out string? name) ? name : null) is { } picked)
@@ -100,14 +100,14 @@ public sealed partial class DashboardActions
     public override object? TeamBattleSetTeam(string team, JsonObject body) => Py.Gui(app, () =>
     {
         if (Py.Int(team) is not { } t || t is not (1 or 2)) return new Reply("NO_TEAM", 404);
-        if (body.ContainsKey("name")) TeamBattle.For(app).SetTeamName(t, Py.Truthy(body["name"]) ? Core.Json.PyText(body["name"]) : "");
+        if (body.ContainsKey("name")) app.TeamBattle.SetTeamName(t, Py.Truthy(body["name"]) ? Core.Json.PyText(body["name"]) : "");
         return "OK";
     });
 
     public override object? TeamBattleSetPlayer(string team, string player, JsonObject body) => Py.Gui(app, () =>
     {
         if (Py.Int(team) is not { } t || t is not (1 or 2)) return new Reply("NO_TEAM", 404);
-        var players = TeamBattle.For(app).Players(t);
+        var players = app.TeamBattle.Players(t);
         if (Py.Int(player) is not { } p || p < 1 || p > players.Count) return new Reply("NO_PLAYER", 404);
         // Loading a player into the slot keeps their stocks/games
         players[p - 1].Entry.SetData(body);

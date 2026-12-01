@@ -7,7 +7,7 @@ namespace HyperDrive.App.Panels;
 /// <summary>The Crew/Team Battle panel (TeamBattleWidget.py).</summary>
 public sealed class TeamBattlePanel : AppPanel
 {
-    public TeamBattlePanel(AppServices app) : base(app, "team_battle", "Crew/Team Battle") => Battle = TeamBattle.For(app);
+    public TeamBattlePanel(AppServices app) : base(app, "team_battle", "Crew/Team Battle") => Battle = app.TeamBattle;
 
     public TeamBattle Battle { get; }
 

@@ -178,7 +178,7 @@ public class PlayerListTests
         var window = new MainWindow(app) { Width = 1280, Height = 860 };
         window.Show();
         var view = TeamBattleTests.ShowPanel<PlayerListView>(window, "player_list");
-        var list = PlayerList.For(app);
+        var list = app.PlayerList;
         // The panel's slots start collapsed
         Assert.Equal(8, view.Slots.Count);
         Assert.All(view.Slots, s => Assert.False(s.PlayersShown));

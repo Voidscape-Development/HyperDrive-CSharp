@@ -8,20 +8,7 @@ namespace HyperDrive.App.Web;
 // "show", "hide", "toggle" or none to only answer whether it's shown
 public sealed partial class WebActions
 {
-    DisplayControls? _displayControls;
-
-    /// <summary>The display controls, made with the panel (or by the first action that needs
-    /// them). Every change is broadcast to the clients as display_state.</summary>
-    public DisplayControls DisplayControls
-    {
-        get
-        {
-            if (_displayControls is not null) return _displayControls;
-            var controls = _displayControls = new DisplayControls(app.Settings, app.State, Path.Combine(app.Root, "layout"));
-            controls.Changed += () => app.Server?.BroadcastDisplayState(controls.AllState());
-            return controls;
-        }
-    }
+    DisplayControls DisplayControls => app.DisplayControls;
 
     static string? DisplayText(JsonNode? node) => node is null ? null : Core.Json.PyText(node);
 
@@ -58,19 +45,19 @@ public sealed partial class DashboardActions
 {
     public override object? DisplayAddGroup(JsonNode? name)
     {
-        app.WebActions.DisplayControls.AddGroups([name is null ? null : Core.Json.PyText(name)]);
+        app.DisplayControls.AddGroups([name is null ? null : Core.Json.PyText(name)]);
         return "OK";
     }
 
     public override object? DisplayRemoveGroup(string name)
     {
-        app.WebActions.DisplayControls.RemoveGroup(name);
+        app.DisplayControls.RemoveGroup(name);
         return "OK";
     }
 
     public override object? DisplayRefreshFolders()
     {
-        app.WebActions.DisplayControls.RefreshFolders();
+        app.DisplayControls.RefreshFolders();
         return "OK";
     }
 }

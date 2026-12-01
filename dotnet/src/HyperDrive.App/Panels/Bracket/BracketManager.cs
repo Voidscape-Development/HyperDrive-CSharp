@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -27,10 +26,10 @@ public sealed class BracketManager
     public const string Local = "local";
     public const string AutoUpdateSetting = "general.bracket_auto_update";
 
-    static readonly ConditionalWeakTable<AppServices, BracketManager> Managers = [];
+
 
     /// <summary>The program's bracket, made the first time it's asked for.</summary>
-    public static BracketManager For(AppServices app) => Managers.GetValue(app, a => new BracketManager(a));
+    internal static BracketManager Create(AppServices a) => new(a);
 
     readonly AppServices _app;
     readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromSeconds(1) };

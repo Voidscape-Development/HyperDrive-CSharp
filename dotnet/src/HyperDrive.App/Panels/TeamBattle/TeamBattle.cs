@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using HyperDrive.App.Services;
 using HyperDrive.Core.Helpers;
@@ -15,10 +14,10 @@ namespace HyperDrive.App.Panels;
 public sealed class TeamBattle
 {
     public const int MaxValue = 99;
-    static readonly ConditionalWeakTable<AppServices, TeamBattle> Battles = [];
+
 
     /// <summary>The program's team battle.</summary>
-    public static TeamBattle For(AppServices app) => Battles.GetValue(app, a => new TeamBattle(a));
+    internal static TeamBattle Create(AppServices a) => new(a);
 
     readonly AppServices _app;
     readonly List<BattlePlayer>[] _players = [[], []];

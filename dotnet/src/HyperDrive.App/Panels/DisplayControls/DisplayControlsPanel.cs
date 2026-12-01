@@ -10,7 +10,7 @@ public sealed class DisplayControlsPanel : AppPanel
     public DisplayControlsPanel(AppServices app) : base(app, "display_controls", "Display Controls")
     {
         // Made with the program, so the layouts get what's shown before the panel is
-        _ = app.WebActions.DisplayControls;
+        _ = app.DisplayControls;
     }
 
     public override Control CreateView() => new DisplayControlsView(App);

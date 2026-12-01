@@ -23,7 +23,7 @@ public partial class CommentaryView : UserControl
     public CommentaryView(AppServices app)
     {
         _app = app;
-        _model = app?.WebActions.Commentary!;
+        _model = app?.Commentary!;
         InitializeComponent();
         if (app is null) return;
 

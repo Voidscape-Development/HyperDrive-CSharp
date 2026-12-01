@@ -8,6 +8,7 @@ using Dock.Model.Controls;
 using HyperDrive.App.Docking;
 using HyperDrive.App.Panels;
 using HyperDrive.App.Services;
+using HyperDrive.App.Windows;
 using AppTheme = HyperDrive.App.Theming.Theme;
 using HyperDrive.Core.Tournament;
 
@@ -42,7 +43,17 @@ public partial class MainWindow : Window
         CompletedSetsPill.Click += (_, _) => ShowMenu(CompletedSetsPill, CompletedSetsMenu());
         WorkspaceButton.Click += (_, _) => ShowMenu(WorkspaceButton, WorkspaceMenu());
         PanelsButton.Click += (_, _) => ShowMenu(PanelsButton, PanelsMenu());
-        PlayerDbButton.Click += (_, _) => OpenWeb("/admin");
+        PlayerDbButton.Click += (_, _) => AppWindows.OpenPlayerDatabase(app, this);
+        GameOptions.Click += (_, _) => ShowMenu(GameOptions, GameMenu());
+        GameSelect.SelectionChanged += (_, _) =>
+        {
+            if (_fillingGames || GameSelect.SelectedItem is not GameItem item) return;
+            _modsActive = false;
+            _ = app.Games.LoadGameAssetsAsync(item.Codename);
+        };
+        app.Games.GamesLoaded += () => Dispatcher.UIThread.Post(FillGames);
+        app.Games.GameLoaded += () => Dispatcher.UIThread.Post(ShowGame);
+        FillGames();
         MenuButton.Click += (_, _) => ShowMenu(MenuButton, MainMenu());
 
         var tdm = app.Tournament;
@@ -182,29 +193,94 @@ public partial class MainWindow : Window
     MenuFlyout MainMenu()
     {
         var menu = new MenuFlyout();
-        menu.Items.Add(Item(Tr.App("Guide"), () => OpenWeb("/wiki")));
+        menu.Items.Add(Item(Tr.App("Guide"), () => AppWindows.OpenGuide(_app, this)));
         menu.Items.Add(Item(Tr.App("Always on top"), () => Topmost = !Topmost, Topmost));
-        menu.Items.Add(Item(Tr.App("Player database"), () => OpenWeb("/admin")));
-        var language = new MenuItem { Header = Tr.App("Program language") };
-        var current = _app.Settings.Get<string?>("program_language", null) ?? "default";
-        language.Items.Add(Item(Tr.App("System language"), () => SetLanguage("default"), current == "default"));
-        foreach (var (code, names) in _app.Locale.Languages)
-            language.Items.Add(Item($"{names?[0]} / {names?[1]}", () => SetLanguage(code), current == code));
-        menu.Items.Add(language);
+        menu.Items.Add(Item(Tr.App("Check for updates"), () => AppWindows.CheckForUpdates(_app, this)));
+        menu.Items.Add(Item(Tr.App("Download assets"), () => AppWindows.OpenAssetDownloader(_app, this)));
+        menu.Items.Add(Item(Tr.App("Player database"), () => AppWindows.OpenPlayerDatabase(_app, this)));
+        menu.Items.Add(Item(Tr.App("Seed editor"), () => AppWindows.OpenPlayerDatabase(_app, this, 1)));
+        menu.Items.Add(Item(Tr.T("layout_themes", "Layout themes"), () => AppWindows.OpenLayoutThemes(_app, this)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Languages("program_language", Tr.App("Program Language"), Tr.App("System language"),
+            Tr.App("Program language changed successfully.")));
+        menu.Items.Add(Languages("game_asset_language", Tr.App("Game Asset Language"), Tr.App("Same as program language"),
+            Tr.App("Game Asset Language changed successfully.")));
+        menu.Items.Add(Languages("fg_term_language", Tr.App("Tournament term language"), Tr.App("Same as program language"),
+            Tr.App("Tournament term language changed successfully.")));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item(Tr.App("Report a bug"), () => Browse(AppWindows.ProjectUrl + "/issues")));
+        menu.Items.Add(Item(Tr.App("Contribute to the Asset Database"), () => Browse("https://github.com/joaorb64/StreamHelperAssets/")));
+        menu.Items.Add(Item(Tr.T("Settings", "Settings"), () => AppWindows.OpenSettings(_app, this)));
+        menu.Items.Add(Item(Tr.T("About", "About"), () => AppWindows.OpenAbout(_app, this)));
         return menu;
     }
 
-    void SetLanguage(string code)
+    /// <summary>A language setting's menu: "default" or one of the program's languages. They're
+    /// used once the program restarts, as in Python.</summary>
+    MenuItem Languages(string setting, string title, string defaultName, string changed)
     {
-        _app.Settings.Set("program_language", code);
-        _ = Message(Tr.App("Program language"), Tr.App("The new language is used once HyperDrive is restarted."));
+        var menu = new MenuItem { Header = title };
+        var current = _app.Settings.Get<string?>(setting, null) ?? "default";
+        void Set(string code)
+        {
+            _app.Settings.Set(setting, code);
+            _ = Message(title, changed + "\n" + Tr.App("Please restart HyperDrive for the changes to take effect."));
+        }
+        menu.Items.Add(Item(defaultName, () => Set("default"), current == "default"));
+        foreach (var (code, names) in _app.Locale.Languages)
+            menu.Items.Add(Item($"{names?[0]} / {names?[1]}", () => Set(code), current == code));
+        return menu;
     }
 
-    /// <summary>Opens one of the web server's pages, until the window it stands in for is ported.</summary>
-    void OpenWeb(string path)
+    void Browse(string url)
     {
-        try { Process.Start(new ProcessStartInfo(_app.WebAddress + path) { UseShellExecute = true }); }
-        catch (Exception e) { _ = Message(Tr.App("Couldn't open the page"), e.Message); }
+        AppWindows.OpenUrl(this, url);
+        _ = Message(Tr.App("Warning"), Tr.App("A new window has been opened in your default webbrowser."));
+    }
+
+    // =====================================================
+    // THE GAME
+    // =====================================================
+    /// <summary>A game in the selector: its name, or nothing for "no game".</summary>
+    sealed record GameItem(string? Codename, string Name)
+    {
+        public override string ToString() => Name;
+    }
+
+    bool _fillingGames, _modsActive;
+
+    void FillGames()
+    {
+        _fillingGames = true;
+        GameSelect.ItemsSource = new[] { new GameItem(null, "") }.Concat(_app.Games.Games
+            .Select(p => new GameItem(p.Key, (string?)(p.Value?["name"] as JsonValue) ?? p.Key))).ToList();
+        _fillingGames = false;
+        ShowGame();
+    }
+
+    /// <summary>Shows the loaded game (one loaded by the tournament too).</summary>
+    void ShowGame()
+    {
+        var codename = (string?)(_app.Games.SelectedGame["codename"] as JsonValue);
+        _fillingGames = true;
+        GameSelect.SelectedItem = (GameSelect.ItemsSource as List<GameItem>)?.FirstOrDefault(g => g.Codename == codename && codename is not null);
+        _fillingGames = false;
+    }
+
+    MenuFlyout GameMenu()
+    {
+        var menu = new MenuFlyout();
+        var codename = (string?)(_app.Games.SelectedGame["codename"] as JsonValue);
+        menu.Items.Add(Item(Tr.App("Reload game assets"), () => _ = _app.Games.LoadGameAssetsAsync(codename, _modsActive, modsReloadMode: true),
+            enabled: codename is not null));
+        if (_app.Games.HasModdedContent)
+            menu.Items.Add(Item(Tr.App("Modded content"), () =>
+            {
+                _modsActive = !_modsActive;
+                _ = _app.Games.LoadGameAssetsAsync(codename, _modsActive);
+            }, _modsActive));
+        menu.Items.Add(Item(Tr.App("Download assets"), () => AppWindows.OpenAssetDownloader(_app, this)));
+        return menu;
     }
 
     Task Message(string title, string text) => InputDialog.Show(this, title, text);

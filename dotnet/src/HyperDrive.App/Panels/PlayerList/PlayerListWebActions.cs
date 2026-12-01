@@ -10,7 +10,7 @@ public sealed partial class DashboardActions
 {
     public override object? PlayerListOptions() => Py.Gui(app, () =>
     {
-        var list = PlayerList.For(app);
+        var list = app.PlayerList;
         return new JsonObject
         {
             ["slots"] = list.Slots.Count,
@@ -22,7 +22,7 @@ public sealed partial class DashboardActions
 
     public override object? PlayerListSetOptions(JsonObject body) => Py.Gui(app, () =>
     {
-        var list = PlayerList.For(app);
+        var list = app.PlayerList;
         if (Py.Int(body["slots"]) is { } slots) list.SetSlotNumber(slots);
         if (Py.Int(body["playersPerSlot"]) is { } players) list.SetPlayersPerTeam(players);
         if (Py.Int(body["charactersPerPlayer"]) is { } characters) list.SetCharactersPerPlayer(characters);
@@ -33,7 +33,7 @@ public sealed partial class DashboardActions
     public override object? PlayerListLoadStandings() => Py.Gui(app, () =>
     {
         if (app.Tournament.Provider is null) return new Reply("NO_TOURNAMENT", 409);
-        PlayerList.For(app).LoadStandings();
+        app.PlayerList.LoadStandings();
         return "OK";
     });
 
@@ -42,7 +42,7 @@ public sealed partial class DashboardActions
 
     public override object? PlayerListSetSlot(string number, JsonObject body) => Py.Gui(app, () =>
     {
-        if (PlayerListSlotAt(PlayerList.For(app), number) is not { } slot) return new Reply("NO_SLOT", 404);
+        if (PlayerListSlotAt(app.PlayerList, number) is not { } slot) return new Reply("NO_SLOT", 404);
         if (body.ContainsKey("name")) slot.SetName(Py.Truthy(body["name"]) ? Core.Json.PyText(body["name"]) : "");
         if (Py.Int(body["score"]) is { } score) slot.SetScore(score);
         return "OK";
@@ -50,7 +50,7 @@ public sealed partial class DashboardActions
 
     public override object? PlayerListSetPlayer(string number, string player, JsonObject body) => Py.Gui(app, () =>
     {
-        var slot = PlayerListSlotAt(PlayerList.For(app), number);
+        var slot = PlayerListSlotAt(app.PlayerList, number);
         if (slot is null || Py.Int(player) is not { } p || p < 1 || p > slot.Players.Count) return new Reply("NO_PLAYER", 404);
         slot.Players[p - 1].SetData(body, clear: false);
         return "OK";

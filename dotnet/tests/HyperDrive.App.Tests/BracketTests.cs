@@ -284,8 +284,8 @@ public class BracketTests
     {
         using var root = new TestRoot();
         var app = root.Services();
-        var manager = BracketManager.For(app);
-        Assert.Same(manager, BracketManager.For(app));
+        var manager = app.Bracket;
+        Assert.Same(manager, app.Bracket);
         Assert.Single(manager.Tournament.Phases);
         var phase = manager.CurrentPhase!;
         Assert.Equal("Phase 1", phase.Name);
@@ -317,7 +317,7 @@ public class BracketTests
     {
         using var root = new TestRoot();
         var app = root.Services();
-        var manager = BracketManager.For(app);
+        var manager = app.Bracket;
         manager.SetPhaseGroupInfo("1234", new JsonObject { ["name"] = "Top 4", ["groups"] = new JsonArray(new JsonObject(), new JsonObject()) },
             new JsonObject { ["id"] = 1234, ["name"] = "A1", ["bracketType"] = DoubleElimination });
         manager.UpdatePhaseGroup(PhaseGroup());
@@ -359,7 +359,7 @@ public class BracketTests
         File.Copy(Path.Combine(root.Path, "user_data", "bracket_tournament.json"), Path.Combine(again.Path, "user_data", "bracket_tournament.json"));
         File.Copy(Path.Combine(root.Path, "user_data", "settings.json"), Path.Combine(again.Path, "user_data", "settings.json"));
         var app2 = again.Services();
-        var restored = BracketManager.For(app2);
+        var restored = app2.Bracket;
         Assert.Equal(2, restored.Tournament.Phases.Count);
         Assert.Equal(phase.Id, restored.Ch.Phase);
         Assert.Equal("Bravo", (string?)app2.State.Get("bracket.players.slot.2.player.1.name"));
@@ -376,7 +376,7 @@ public class BracketTests
     {
         using var root = new TestRoot();
         var app = root.Services();
-        var manager = BracketManager.For(app);
+        var manager = app.Bracket;
         var channels = manager.Channels;
         var second = manager.NewPhase(SingleElimination, "Top 8");
         Assert.Equal(second.Id, channels.Main.Phase);
@@ -408,7 +408,7 @@ public class BracketTests
     {
         using var root = new TestRoot();
         var app = root.Services();
-        var manager = BracketManager.For(app);
+        var manager = app.Bracket;
         var channel = manager.Ch;
         var bracket = channel.Bracket();
         var first = Focus.Columns(bracket)[0];
@@ -451,7 +451,7 @@ public class BracketTests
     {
         using var root = new TestRoot();
         var app = root.Services();
-        var manager = BracketManager.For(app);
+        var manager = app.Bracket;
         var web = app.WebActions;
         manager.WriteRoster(BracketManager.Local, [.. Enumerable.Range(1, 8).Select(i => (JsonNode?)new JsonObject { ["name"] = $"Team {i}" })]);
         manager.Changed();
@@ -508,7 +508,7 @@ public class BracketTests
     {
         using var root = new TestRoot();
         var app = root.Services();
-        var manager = BracketManager.For(app);
+        var manager = app.Bracket;
         // The sample state's players, in a 16 player double elimination bracket half played
         var sample = Json.ParseObject(File.ReadAllText(Path.Combine(TestRoot.Repo, "scripts", "previews", "sample_state.json")));
         var slots = (JsonObject)sample["bracket"]!["players"]!["slot"]!;
