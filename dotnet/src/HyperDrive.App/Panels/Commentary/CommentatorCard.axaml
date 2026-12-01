@@ -5,6 +5,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="using:HyperDrive.App"
              xmlns:theming="using:HyperDrive.App.Theming"
+             xmlns:controls="using:HyperDrive.App.Controls"
              x:Class="HyperDrive.App.Panels.Commentary.CommentatorCard">
   <Border Classes="card">
     <StackPanel Spacing="8">
@@ -37,7 +38,10 @@
         </Grid>
 
         <TextBlock x:Name="TwitterLabel" Grid.Row="2" Classes="field" Text="{app:Tr TWITTER, Context=Form}" />
-        <TextBox x:Name="TwitterBox" Grid.Row="2" Grid.Column="1" PlaceholderText="{app:Tr 'Handle Only', Context=Form}" />
+        <DockPanel Grid.Row="2" Grid.Column="1">
+          <controls:SocialsButton x:Name="SocialsButton" DockPanel.Dock="Right" Margin="6,0,0,0" />
+          <TextBox x:Name="TwitterBox" PlaceholderText="{app:Tr 'Handle Only', Context=Form}" />
+        </DockPanel>
 
         <TextBlock x:Name="LocationLabel" Grid.Row="3" Classes="field" Text="{app:Tr LOCATION, Context=Form}" />
         <Grid x:Name="LocationRow" Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="6">
@@ -63,6 +67,12 @@
           <StackPanel Orientation="Horizontal" Spacing="6">
             <theming:Icon Kind="save" />
             <TextBlock x:Name="SaveText" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="MediaButton" ToolTip.Tip="{app:Tr 'Avatar, sponsor logos and custom data of this player'}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <theming:Icon Kind="person" />
+            <TextBlock Text="{app:Tr Media...}" />
           </StackPanel>
         </Button>
         <Button x:Name="ClearButton">

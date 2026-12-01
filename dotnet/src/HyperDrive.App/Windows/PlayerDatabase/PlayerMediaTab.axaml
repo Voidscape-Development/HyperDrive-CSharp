@@ -1,0 +1,22 @@
+<!-- The people with media, and the media of the one picked (PlayerMediaTabs.py's PlayerMediaTab) -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             x:Class="HyperDrive.App.Windows.PlayerDatabase.PlayerMediaTab">
+  <Grid ColumnDefinitions="320,4,*" Margin="12">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+        <TextBox x:Name="Search" PlaceholderText="{app:Tr 'Search players...'}" />
+        <CheckBox x:Name="OnlyWithFiles" Content="{app:Tr 'Only people with files'}" />
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Bottom" Classes="muted" TextWrapping="Wrap" Margin="0,8,0,0"
+                 Text="{app:Tr 'Players in the database and anyone with files. Type a sponsor and tag on the right for someone else.'}" />
+      <Border BorderBrush="{DynamicResource HdBorder}" BorderThickness="1" CornerRadius="4">
+        <ListBox x:Name="People" Background="Transparent" />
+      </Border>
+    </DockPanel>
+    <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
+    <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
+      <ContentControl x:Name="EditorHolder" Margin="12,0,12,0" />
+    </ScrollViewer>
+  </Grid>
+</UserControl>

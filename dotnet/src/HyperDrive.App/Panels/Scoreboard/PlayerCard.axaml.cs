@@ -55,6 +55,7 @@ public partial class PlayerCard : UserControl
         InitializeComponent();
         (_app, _lists, Path, Index, TeamNumber) = (app, lists, path, index, teamNumber);
         if (app is null) return;
+        SetupMedia();
 
         TagBox.ItemsSource = lists.Tags;
         Pronoun.ItemsSource = lists.Pronouns;
@@ -70,7 +71,7 @@ public partial class PlayerCard : UserControl
         TagBox.SelectionChanged += (_, _) =>
         {
             // Picked from the player database: loaded once the box is done with the pick
-            if (TagBox.SelectedItem is string tag && _app.Players.GetPlayer(tag) is { } player)
+            if (_loadingData == 0 && TagBox.SelectedItem is string tag && _app.Players.GetPlayer(tag) is { } player)
                 Dispatcher.UIThread.Post(() => SetData(player));
         };
         CustomText.TextChanged += (_, _) =>
@@ -115,7 +116,11 @@ public partial class PlayerCard : UserControl
     }
 
     /// <summary>Stops following the shared lists, once the card is removed.</summary>
-    public void Detach() => _lists.Changed -= ListChanged;
+    public void Detach()
+    {
+        _lists.Changed -= ListChanged;
+        DetachMedia();
+    }
 
     void ListChanged(string list)
     {
@@ -490,6 +495,7 @@ public partial class PlayerCard : UserControl
     {
         data = data.DeepClone().AsObject();
         using var _ = _app.State.SaveBlock();
+        using var loading = LoadingData();
         if (clear) Clear(noMains);
 
         // The player database's data, which the incoming data overwrites
@@ -572,6 +578,7 @@ public partial class PlayerCard : UserControl
         foreach (var key in new[] { "wins", "losses", "winPercentage" })
             if (data[key] is { } value) _app.State.Set($"{Path}.{key}", value.DeepClone());
         if (Py.Truthy(data["city"])) _app.State.Set($"{Path}.city", data["city"]!.DeepClone());
+        ApplySeedOverride(data);
     }
 
     public void SetLosers(bool value)
@@ -674,6 +681,7 @@ public partial class PlayerCard : UserControl
     void ExportSocials()
     {
         _app.State.Set($"{Path}.socials", SocialsJson());
+        SyncSocialsButton();
         DataChanged?.Invoke();
     }
 

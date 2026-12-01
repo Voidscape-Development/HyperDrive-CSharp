@@ -28,6 +28,7 @@ public partial class CommentatorCard : UserControl
         if (app is null) return;
 
         Title.Text = $"{Tr.App("Commentator")} {commentator.Index}";
+        SetupMedia();
         Commit(TeamBox, "team");
         Commit(RealNameBox, "real_name");
         Commit(TwitterBox, "twitter");
@@ -188,6 +189,7 @@ public partial class CommentatorCard : UserControl
             LocationRow.IsVisible = CountryBox.IsVisible || StateBox.IsVisible;
             ((Control)SeedBox.Parent!).IsVisible = SeedBox.IsVisible || BirthdayBox.IsVisible;
             BottomButtons.IsVisible = c.DetailsShown;
+            RefreshMedia();
         }
         finally { _updating = false; }
     }
