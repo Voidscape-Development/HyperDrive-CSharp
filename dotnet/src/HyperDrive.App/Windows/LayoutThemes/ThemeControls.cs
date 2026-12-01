@@ -4,129 +4,18 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using HyperDrive.App.Controls;
 using HyperDrive.App.Theming;
 using HyperDrive.Core.Layouts;
 
 namespace HyperDrive.App.Windows;
-
-/// <summary>A color, with alpha, picked from a flyout (ThemeColorButton.py): swatches, a hex code
-/// (#rrggbb or #aarrggbb) and an opacity slider.</summary>
-public sealed class ThemeColorButton : Button
-{
-    static readonly string[] Swatches =
-    [
-        "#ffffff", "#c0c0c0", "#808080", "#404040", "#121212", "#000000", "#e53935", "#ff7043", "#ffb800", "#fdd835",
-        "#43a047", "#00bfa5", "#00e5ff", "#1e88e5", "#3949ab", "#8e24aa", "#ff2bd6", "#a87c0c", "#0b1f3a", "#0f172a",
-    ];
-
-    readonly Border _swatch = new() { Width = 22, Height = 16, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1) };
-    readonly TextBlock _hex = new() { VerticalAlignment = VerticalAlignment.Center, FontFamily = new FontFamily("Cascadia Mono, Consolas, DejaVu Sans Mono, monospace") };
-    string _color = "#000000";
-
-    public event Action? ColorChanged;
-
-    protected override Type StyleKeyOverride => typeof(Button);
-
-    public ThemeColorButton()
-    {
-        _swatch[!Border.BorderBrushProperty] = _swatch.GetResourceObservable("HdBorder").ToBinding();
-        Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _swatch, _hex } };
-        Padding = new Thickness(6, 3);
-        Click += (_, _) => MakeFlyout().ShowAt(this);
-        Show();
-    }
-
-    /// <summary>The color, as the theme saves it.</summary>
-    public string Color => _color;
-
-    /// <summary>Shows the color, without ColorChanged.</summary>
-    public void SetColor(string? color)
-    {
-        _color = ThemeColor.Parse(color)?.Name ?? "#000000";
-        Show();
-    }
-
-    /// <summary>Picks the color, as the user does.</summary>
-    public void Pick(string color)
-    {
-        var name = ThemeColor.Parse(color.Trim())?.Name;
-        if (name is null || name == _color) return;
-        _color = name;
-        Show();
-        ColorChanged?.Invoke();
-    }
-
-    void Show()
-    {
-        _swatch.Background = new SolidColorBrush(LayoutThemePreview.ParseColor(_color));
-        _hex.Text = _color;
-    }
-
-    Flyout MakeFlyout()
-    {
-        var flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
-        var parsed = ThemeColor.Parse(_color)!.Value;
-        var wrap = new WrapPanel { Width = 250 };
-        foreach (var color in Swatches)
-        {
-            var swatch = new Button
-            {
-                Width = 22, Height = 22, Margin = new Thickness(1), Padding = new Thickness(0),
-                Background = new SolidColorBrush(Avalonia.Media.Color.Parse(color)),
-            };
-            ToolTip.SetTip(swatch, color);
-            // Keeps the opacity picked
-            swatch.Click += (_, _) =>
-            {
-                var c = ThemeColor.Parse(color)!.Value;
-                Pick(new ThemeColor(ThemeColor.Parse(_color)!.Value.A, c.R, c.G, c.B).Name);
-                flyout.Hide();
-            };
-            wrap.Children.Add(swatch);
-        }
-        var hex = new TextBox { Text = _color, PlaceholderText = "#rrggbb / #aarrggbb", Width = 170 };
-        var opacity = new Slider { Minimum = 0, Maximum = 255, Value = parsed.A, Width = 170 };
-        opacity.ValueChanged += (_, e) =>
-        {
-            if (ThemeColor.Parse(hex.Text?.Trim()) is { } c) hex.Text = new ThemeColor((byte)Math.Round(e.NewValue), c.R, c.G, c.B).Name;
-        };
-        var ok = new Button { Content = Tr.App("OK"), IsDefault = true };
-        ok.Click += (_, _) =>
-        {
-            Pick(hex.Text ?? "");
-            flyout.Hide();
-        };
-        hex.KeyDown += (_, e) =>
-        {
-            if (e.Key != Avalonia.Input.Key.Enter) return;
-            Pick(hex.Text ?? "");
-            flyout.Hide();
-        };
-        flyout.Content = new StackPanel
-        {
-            Spacing = 8,
-            Children =
-            {
-                wrap,
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { hex, ok } },
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal, Spacing = 6,
-                    Children = { new TextBlock { Text = Tr.T("layout_themes", "Opacity"), VerticalAlignment = VerticalAlignment.Center, Width = 60 }, opacity },
-                },
-            },
-        };
-        return flyout;
-    }
-}
-
 /// <summary>A color, or a linear gradient between two colors, meeting at a position. The
 /// gradient's controls only show while it's on.</summary>
 public sealed class FillEditor : WrapPanel
 {
-    public ThemeColorButton First { get; } = new();
+    public ColorButton First { get; } = new(alpha: true);
     public CheckBox Gradient { get; } = new() { Content = Tr.T("layout_themes", "Gradient") };
-    public ThemeColorButton Second { get; } = new();
+    public ColorButton Second { get; } = new(alpha: true);
     public ComboBox Direction { get; } = new() { MinWidth = 130 };
     public NumericUpDown Position { get; } = new()
     {
@@ -150,8 +39,8 @@ public sealed class FillEditor : WrapPanel
             UpdateEnabled();
             if (!_filling) Changed?.Invoke();
         }
-        First.ColorChanged += Edited;
-        Second.ColorChanged += Edited;
+        First.ColorChanged += _ => Edited();
+        Second.ColorChanged += _ => Edited();
         Gradient.IsCheckedChanged += (_, _) => Edited();
         Direction.SelectionChanged += (_, _) => Edited();
         Position.ValueChanged += (_, _) => Edited();
@@ -167,8 +56,8 @@ public sealed class FillEditor : WrapPanel
         _filling = true;
         try
         {
-            First.SetColor((string?)value?["color"]);
-            Second.SetColor((string?)value?["color2"]);
+            First.SetColor((string?)value?["color"], notify: false);
+            Second.SetColor((string?)value?["color2"], notify: false);
             Gradient.IsChecked = (bool?)value?["gradient"] == true;
             var direction = (string?)value?["direction"];
             Direction.SelectedItem = Direction.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == direction) ?? Direction.Items[0];
@@ -228,9 +117,9 @@ public sealed class FieldEditor
             }
             case FieldType.Color:
             {
-                var button = new ThemeColorButton();
-                button.ColorChanged += Changed;
-                (Control, _get, _set) = (button, () => button.Color, v => button.SetColor((string?)v));
+                var button = new ColorButton(alpha: true);
+                button.ColorChanged += _ => Changed();
+                (Control, _get, _set) = (button, () => button.Color, v => button.SetColor((string?)v, notify: false));
                 break;
             }
             case FieldType.Fill:

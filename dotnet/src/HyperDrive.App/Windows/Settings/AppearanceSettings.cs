@@ -10,6 +10,7 @@ using HyperDrive.App.Theming;
 using AppTheme = HyperDrive.App.Theming.Theme;
 using HyperDrive.Core;
 using Microsoft.Extensions.Logging;
+using HyperDrive.App.Controls;
 
 namespace HyperDrive.App.Windows.Settings;
 

@@ -209,4 +209,37 @@ public class ShellTests
         Assert.Equal("Could not find game nope", app.WebActions.SetGame(new JsonObject { ["codename"] = "nope" }));
         Assert.Equal("invalid_url", (string?)((JsonObject)app.DashboardActions.TournamentEvents("not a link")!)["error"]);
     }
+
+    /// <summary>The color button keeps each caller's format, and its picker is Avalonia's.</summary>
+    [AvaloniaFact]
+    public void ColorButtonFormatsAndPicker()
+    {
+        using var root = new TestRoot();
+        root.Services();
+        var plain = new Controls.ColorButton("#FF0000");
+        Assert.Equal("#ff0000", plain.Color);
+        plain.SetColor("#80ff0000");
+        Assert.Equal("#ff0000", plain.Color);
+        var alpha = new Controls.ColorButton("#8000FF00", alpha: true);
+        Assert.Equal("#8000ff00", alpha.Color);
+        string? changed = null;
+        alpha.ColorChanged += c => changed = c;
+        alpha.SetColor("not a color");
+        Assert.Null(changed);
+        alpha.SetColor("white");
+        Assert.Equal("#ffffff", changed);
+
+        var window = new Avalonia.Controls.Window
+        {
+            Width = 520, Height = 520, Background = (IBrush)Application.Current!.Resources["HdWindow"]!,
+            Content = new Avalonia.Controls.ColorView { Color = Color.Parse("#ffb800"), IsAlphaEnabled = true, Margin = new Thickness(12) },
+        };
+        window.Show();
+        var path = Path.Combine(AppContext.BaseDirectory, "screenshots", "color-picker.png");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+#pragma warning disable CS0618
+        window.CaptureRenderedFrame()?.Save(path);
+#pragma warning restore CS0618
+        window.Close();
+    }
 }

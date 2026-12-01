@@ -12,6 +12,7 @@ using HyperDrive.App.Windows;
 using HyperDrive.App.Windows.Settings;
 using HyperDrive.Core;
 using HyperDrive.Core.Helpers;
+using HyperDrive.App.Controls;
 
 namespace HyperDrive.App.Tests;
 

@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using HyperDrive.App.Theming;
 using HyperDrive.Core;
+using HyperDrive.App.Controls;
 
 namespace HyperDrive.App.Windows.Settings;
 
