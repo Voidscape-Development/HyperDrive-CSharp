@@ -4,69 +4,9 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using HyperDrive.Core.Reporting;
 
 namespace HyperDrive.Core.Tournament;
-
-/// <summary>The requests to start.gg's official API that report and change sets (GameReport.py).</summary>
-public static class StartGGMutations
-{
-    public const string MarkInProgress = """
-
-        mutation MarkSetInProgress($setId: ID!) {
-          markSetInProgress(setId: $setId) { id state }
-        }
-        """;
-    public const string UpdateSet = """
-
-        mutation UpdateBracketSet($setId: ID!, $winnerId: ID, $gameData: [BracketSetGameDataInput]) {
-          updateBracketSet(setId: $setId, winnerId: $winnerId, gameData: $gameData) { id state }
-        }
-        """;
-    public const string ReportSet = """
-
-        mutation ReportBracketSet($setId: ID!, $winnerId: ID, $gameData: [BracketSetGameDataInput]) {
-          reportBracketSet(setId: $setId, winnerId: $winnerId, gameData: $gameData) { id state }
-        }
-        """;
-    /// <summary>A DQ: the set is won by winnerId, without games.</summary>
-    public const string ReportDQ = """
-
-        mutation ReportBracketSetDQ($setId: ID!, $winnerId: ID!) {
-          reportBracketSet(setId: $setId, winnerId: $winnerId, isDQ: true) { id state }
-        }
-        """;
-    public const string ResetSet = """
-
-        mutation ResetSet($setId: ID!) {
-          resetSet(setId: $setId) { id state }
-        }
-        """;
-    /// <summary>Getting a set to where it'll be played, from the stream queue.</summary>
-    public const string MarkSetCalled = """
-
-        mutation MarkSetCalled($setId: ID!) {
-          markSetCalled(setId: $setId) { id state }
-        }
-        """;
-    public const string AssignStream = """
-
-        mutation AssignStream($setId: ID!, $streamId: ID!) {
-          assignStream(setId: $setId, streamId: $streamId) { id state }
-        }
-        """;
-    public const string AssignStation = """
-
-        mutation AssignStation($setId: ID!, $stationId: ID!) {
-          assignStation(setId: $setId, stationId: $stationId) { id state }
-        }
-        """;
-    public const string CurrentUser = """
-
-        query CurrentUser {
-          currentUser { id slug player { gamerTag } }
-        }
-        """;
-}
 
 /// <summary>start.gg refused the request: retrying won't help.</summary>
 public sealed class ReportException(string message) : Exception(message);
@@ -110,17 +50,17 @@ public sealed class StartGGReporter(SettingsManager settings, HttpClient? http =
 
     static readonly Dictionary<string, string> ActionQueries = new()
     {
-        [KindCall] = StartGGMutations.MarkSetCalled,
-        [KindAssignStream] = StartGGMutations.AssignStream,
-        [KindAssignStation] = StartGGMutations.AssignStation,
+        [KindCall] = GameReport.MarkSetCalled,
+        [KindAssignStream] = GameReport.AssignStream,
+        [KindAssignStation] = GameReport.AssignStation,
     };
 
     static readonly Dictionary<string, string> QueueQueries = new()
     {
-        [KindStart] = StartGGMutations.MarkInProgress,
-        [KindUpdate] = StartGGMutations.UpdateSet,
-        [KindReport] = StartGGMutations.ReportSet,
-        [KindReset] = StartGGMutations.ResetSet,
+        [KindStart] = GameReport.MarkInProgress,
+        [KindUpdate] = GameReport.UpdateSet,
+        [KindReport] = GameReport.ReportSet,
+        [KindReset] = GameReport.ResetSet,
     };
 
     readonly HttpClient _http = http ?? StartGGHttp.Shared;
@@ -378,7 +318,7 @@ public sealed class StartGGReporter(SettingsManager settings, HttpClient? http =
     {
         try
         {
-            var data = await Send(StartGGMutations.CurrentUser, [], Token());
+            var data = await Send(GameReport.CurrentUser, [], Token());
             var user = J.Dict(data["currentUser"]);
             var name = J.Get(user, "player.gamerTag") is { } tag && J.Truthy(tag) ? J.Py(tag) : J.Truthy(user["slug"]) ? J.Py(user["slug"]) : "";
             return (true, name);

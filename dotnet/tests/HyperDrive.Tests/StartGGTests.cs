@@ -1,3 +1,4 @@
+using HyperDrive.Core.Reporting;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
@@ -1532,11 +1533,11 @@ public class StartGGTests
         r.Answers.Enqueue(FakeHttp.Response(401, """{"message":"Invalid token"}"""));
         Assert.Equal((false, "Invalid token"), await r.Reporter.TestToken());
         r.Answers.Enqueue(FakeHttp.Response(200, """{"success":false}"""));
-        await Assert.ThrowsAsync<ReportException>(() => r.Reporter.Send(StartGGMutations.ResetSet, new JsonObject { ["setId"] = "1" }));
+        await Assert.ThrowsAsync<ReportException>(() => r.Reporter.Send(GameReport.ResetSet, new JsonObject { ["setId"] = "1" }));
         r.Answers.Enqueue(FakeHttp.Response(500, "{}"));
-        await Assert.ThrowsAsync<RetryableReportException>(() => r.Reporter.Send(StartGGMutations.ResetSet, []));
+        await Assert.ThrowsAsync<RetryableReportException>(() => r.Reporter.Send(GameReport.ResetSet, []));
         Assert.True(StartGGReporter.IsReportableSetId("123"));
         Assert.False(StartGGReporter.IsReportableSetId("preview_1"));
-        Assert.StartsWith("\nmutation ResetSet($setId: ID!) {\n  resetSet", StartGGMutations.ResetSet);
+        Assert.StartsWith("\nmutation ResetSet($setId: ID!) {\n  resetSet", GameReport.ResetSet);
     }
 }

@@ -11,7 +11,7 @@ using SharpCompress.Writers.SevenZip;
 namespace HyperDrive.Tests;
 
 /// <summary>An HttpClient answering from a function, never the network. Requests are counted.</summary>
-sealed class FakeHttp(Func<string, CancellationToken, Task<HttpResponseMessage>> answer) : HttpMessageHandler
+sealed class FakeDownloads(Func<string, CancellationToken, Task<HttpResponseMessage>> answer) : HttpMessageHandler
 {
     public ConcurrentQueue<string> Requests { get; } = new();
 
@@ -19,11 +19,11 @@ sealed class FakeHttp(Func<string, CancellationToken, Task<HttpResponseMessage>>
     public static HttpResponseMessage Ok(string text) => Ok(Encoding.UTF8.GetBytes(text));
     public static HttpResponseMessage NotFound() => new(HttpStatusCode.NotFound) { Content = new StringContent("Not Found") };
 
-    public static HttpClient Client(Func<string, HttpResponseMessage> answer, out FakeHttp handler) =>
+    public static HttpClient Client(Func<string, HttpResponseMessage> answer, out FakeDownloads handler) =>
         Client((url, _) => Task.FromResult(answer(url)), out handler);
 
-    public static HttpClient Client(Func<string, CancellationToken, Task<HttpResponseMessage>> answer, out FakeHttp handler) =>
-        new(handler = new FakeHttp(answer));
+    public static HttpClient Client(Func<string, CancellationToken, Task<HttpResponseMessage>> answer, out FakeDownloads handler) =>
+        new(handler = new FakeDownloads(answer));
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
     {
@@ -149,7 +149,7 @@ public class AssetCatalogTests
         var parts = SplitArchive("portrait");
         var files = Files(parts);
         var served = files.Zip(parts).ToDictionary(p => p.First.Url, p => p.Second);
-        using var http = FakeHttp.Client(url => served.TryGetValue(url, out var d) ? FakeHttp.Ok(d) : FakeHttp.NotFound(), out _);
+        using var http = FakeDownloads.Client(url => served.TryGetValue(url, out var d) ? FakeDownloads.Ok(d) : FakeDownloads.NotFound(), out _);
 
         var progress = new List<(long, long)>();
         var unpacked = 0;
@@ -183,7 +183,7 @@ public class AssetCatalogTests
         var parts = SplitArchive("portrait");
         var files = Files(parts);
         var served = files.Zip(parts).ToDictionary(p => p.First.Url, p => p.Second);
-        using var http = FakeHttp.Client(url => served.TryGetValue(url, out var d) ? FakeHttp.Ok(d) : FakeHttp.NotFound(), out _);
+        using var http = FakeDownloads.Client(url => served.TryGetValue(url, out var d) ? FakeDownloads.Ok(d) : FakeDownloads.NotFound(), out _);
 
         // Cancelled partway through
         using var cancel = new CancellationTokenSource();
@@ -203,10 +203,10 @@ public class AssetCatalogTests
     {
         using var dir = new TempDir();
         var cacheDir = Path.Combine(dir.Path, "logos");
-        using var http = FakeHttp.Client(url =>
+        using var http = FakeDownloads.Client(url =>
         {
             var game = url.Split("/games/")[1].Split('/')[0];
-            return game == "offline" || url.EndsWith("logo_small.png") ? FakeHttp.NotFound() : FakeHttp.Ok("new " + game);
+            return game == "offline" || url.EndsWith("logo_small.png") ? FakeDownloads.NotFound() : FakeDownloads.Ok("new " + game);
         }, out var handler);
         int Fetches() => handler.Requests.Count(u => u.EndsWith("logo.png"));
         async Task<string?> Load(string game) => await AssetCatalog.LoadLogoAsync(http, game, cacheDir) is { } d ? Encoding.UTF8.GetString(d) : null;
@@ -260,7 +260,7 @@ public class AssetCatalogTests
         using var dir = new TempDir();
         var target = Path.Combine(dir.Path, "characters.json");
         File.WriteAllText(target, "previous");
-        using var http = FakeHttp.Client(url => url.EndsWith("missing") ? FakeHttp.NotFound() : FakeHttp.Ok("""{"a": 1}"""), out _);
+        using var http = FakeDownloads.Client(url => url.EndsWith("missing") ? FakeDownloads.NotFound() : FakeDownloads.Ok("""{"a": 1}"""), out _);
         var progress = new List<long>();
 
         // A download the validator rejects, or that fails, leaves the file as it was
@@ -380,7 +380,7 @@ public sealed class GameAssetManagerTests : IDisposable
         var settings = new SettingsManager(Path.Combine(Root, "user_data", "settings.json"));
         settings.Load();
         _state = new StateManager(Root, settings) { SaveDebounce = TimeSpan.Zero };
-        _games = new GameAssetManager(Root, _state, locale, new HttpClient(new FakeHttp((_, _) => throw new HttpRequestException("offline"))));
+        _games = new GameAssetManager(Root, _state, locale, new HttpClient(new FakeDownloads((_, _) => throw new HttpRequestException("offline"))));
         _games.JsonError += (path, _) => _jsonErrors.Add(path);
         _games.LoadGames();
     }
@@ -545,7 +545,7 @@ public sealed class GameAssetManagerTests : IDisposable
     public async Task DownloadsStartGGCharacters()
     {
         var answer = """{"entities":{"character":[{"id":9,"name":"Peach"}]}}""";
-        using var http = FakeHttp.Client(_ => FakeHttp.Ok(answer), out _);
+        using var http = FakeDownloads.Client(_ => FakeDownloads.Ok(answer), out _);
         var games = new GameAssetManager(Root, _state, Repo.Load(_dir).Locale, http);
         var path = Path.Combine(Root, "assets", "characters.json");
 
@@ -585,7 +585,7 @@ public sealed class AssetDownloaderTests : IDisposable
     readonly TempDir _dir = new();
     readonly GameAssetManager _games;
     readonly AssetDownloader _downloader;
-    readonly FakeHttp _http;
+    readonly FakeDownloads _http;
     // Packs whose download fails, and a gate that holds downloads until opened
     readonly HashSet<string> _failing = [];
     readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -626,15 +626,15 @@ public sealed class AssetDownloaderTests : IDisposable
         Write("user_data/games/ssbu/base_files/config.json", """{"version": "2", "name": "Super Smash Bros. Ultimate"}""");
         Write("user_data/games/ssbu/portrait/config.json", """{"version": "1", "name": "Portraits"}""");
 
-        var http = FakeHttp.Client(async (url, cancel) =>
+        var http = FakeDownloads.Client(async (url, cancel) =>
         {
-            if (url == AssetCatalog.CatalogUrl) return FakeHttp.Ok(Catalog.ToJsonString());
-            if (url.Contains("/base_files/logo")) return FakeHttp.Ok("png:" + url.Split("/games/")[1].Split('/')[0]);
+            if (url == AssetCatalog.CatalogUrl) return FakeDownloads.Ok(Catalog.ToJsonString());
+            if (url.Contains("/base_files/logo")) return FakeDownloads.Ok("png:" + url.Split("/games/")[1].Split('/')[0]);
             var name = url[AssetCatalog.ReleaseUrl.Length..];
             await _gate.Task.WaitAsync(cancel);
-            if (_failing.Contains(name)) return FakeHttp.NotFound();
+            if (_failing.Contains(name)) return FakeDownloads.NotFound();
             lock (_installed) _installed.Add(name);
-            return FakeHttp.Ok(new byte[1000]);
+            return FakeDownloads.Ok(new byte[1000]);
         }, out _http);
         var (locale, _) = Repo.Load(_dir);
         var settings = new SettingsManager(Path.Combine(_dir.Path, "user_data", "settings.json"));

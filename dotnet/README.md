@@ -5,11 +5,22 @@ is migrated, to Avalonia. Until then this code isn't connected to it.
 
 ## Projects
 
-| Project | What it is | Python |
+| Project / folder | What it is | Python |
 | - | - | - |
-| `src/HyperDrive.Core` | The program state (diffs, deltas, debounced saves, save blocks, `out/` export) and the settings | `StateManager.py`, `SettingsManager.py`, `Helpers/DictHelper.py` |
-| `src/HyperDrive.Server` | The web server on ASP.NET Core and Kestrel, with its own Socket.IO v4 server | `WebServer.py`, `WebActionRegistry.py`, `WebDashboard.py`, `WebReporting.py`, `LayoutList.py` |
-| `tests/HyperDrive.Tests` | xUnit tests | `test/test_state_*.py`, `test_settings_manager.py`, `test_web_*.py` |
+| `HyperDrive.Core` | The program state and the settings | `StateManager.py`, `SettingsManager.py`, `Helpers/DictHelper.py` |
+| `Core/Locale` | Languages, tournament terms, countries, the program's translations (read from the `.ts` files) | `Helpers/LocaleHelper.py`, `Helpers/CountryHelper.py` |
+| `Core/Players` | The player database (`user_data/players.db`), socials, tags | `PlayerDB.py`, `PlayerDBModels.py`, `Helpers/SocialsHelper.py` |
+| `Core/Assets` | Games, characters, skins, stages, asset packs and their downloads | `GameAssetManager.py`, `AssetDownloader.py`, `Helpers/AssetCatalog.py`, `Helpers/DownloadHelper.py` |
+| `Core/Tournament` | The start.gg client and provider, event lookup, set reporting, completed sets, the stream queue | `TournamentDataProvider/`, `StartGGReporter.py`, `StreamQueue.py`, `SetDurations.py` |
+| `Core/Brackets` | The bracket model, export, focus and placement | `BracketModel.py`, `BracketExport.py`, `Helpers/Bracket*.py` |
+| `Core/Reporting` | Game reports and the web reporting store | `GameReport.py`, `ReportingStore.py` |
+| `Core/Help` | The guide (Markdig) | `Wiki.py` |
+| `Core/Helpers` | The scheduler | `Scheduler.py` |
+| `HyperDrive.Server` | The web server on ASP.NET Core and Kestrel, with its own Socket.IO v4 server, and the `/admin` player editor | `WebServer.py`, `WebActionRegistry.py`, `WebDashboard.py`, `WebReporting.py`, `LayoutList.py` |
+| `tests/HyperDrive.Tests` | xUnit tests, ported from `test/` | |
+
+Parry.gg isn't ported. `PORTING.md` has the conventions, and `package.sh` builds the single-file
+release (`.github/workflows/build_dotnet.yml`).
 
 The clients don't change. The layouts, the web app and the Stream Deck plugin connect over
 Socket.IO with `transports: ["websocket"]`, and the state protocol is the same
