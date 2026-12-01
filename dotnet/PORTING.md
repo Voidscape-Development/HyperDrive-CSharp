@@ -1,6 +1,7 @@
 # Porting guide
 
-How Python modules are ported to C#, so the ported code reads as one codebase.
+How the Python was ported to C#, and how to keep porting what changes on the Python side, so the
+code reads as one codebase.
 
 ## Where code goes
 
@@ -9,8 +10,8 @@ How Python modules are ported to C#, so the ported code reads as one codebase.
   `Reporting`, `Help` (the guide), `Helpers`. Web server code goes in `src/HyperDrive.Server`.
 - Tests go in `tests/HyperDrive.Tests/<Area>Tests.cs`. Port the Python tests that cover the
   module (`test/test_*.py`), and reuse `test/fixtures` (see `Repo.Root` in `FoundationTests.cs`).
-- Nothing Qt or UI is ported yet: windows, widgets, item models and icons come with the Avalonia
-  UI. Port the logic under them, so the UI only has to show it.
+- Logic goes in Core, and the UI only shows it: a widget's logic is ported under it, in Core, and
+  its view in `HyperDrive.App` (see "The UI" below).
 - Parry.gg isn't ported: start.gg is the only tournament data provider.
 
 ## How
@@ -37,10 +38,11 @@ How Python modules are ported to C#, so the ported code reads as one codebase.
 - **Short code.** Fewer lines that work beat more lines. No speculative abstractions. Warnings
   are errors.
 - Shared contracts: `Tournament/Contracts.cs` has `IGameAssets` (implemented by the game
-  assets) and `IProviderContext` (what the start.gg provider needs). `CompletedSets`,
-  `SeedPerformance`, `Socials`, `Tags`, `LocaleService` and `Countries` are ported already.
-- The project's packages are set in `HyperDrive.Core.csproj`: Markdig, Microsoft.Data.Sqlite,
-  SharpCompress and SkiaSharp. Ask before adding another.
+  assets) and `IProviderContext` (what the start.gg provider needs).
+- Python's truth of a JSON value is `Json.Truthy`; the app's other Python-like helpers are `Py`
+  (`Services/Py.cs`). Don't write new copies.
+- Packages: Core has Markdig, Microsoft.Data.Sqlite, SharpCompress and SkiaSharp; the app has
+  Avalonia (with its color picker), Dock and CommunityToolkit.Mvvm. Ask before adding another.
 
 ## Building
 
@@ -78,6 +80,9 @@ holds every service (settings, state, locale, tournament, games, players...), an
     color.
 - **Threads:** events from Core (`TournamentDataManager`, `GameAssetManager`, `PlayerDb`...) can
   come from worker threads. Use `Dispatcher.UIThread.Post` before touching a view.
+- **Windows** are opened through `AppWindows` (`Windows/`), each window's part in its own file.
+  Remember a window's place with `Controls/WindowPlacement`, and pick colors with
+  `Controls/ColorButton`.
 - **Tests** go in `tests/HyperDrive.App.Tests/<Name>Tests.cs`:
   - Use `[AvaloniaFact]` and a `TestRoot`, which is a temp program folder linking the
     repository's assets.

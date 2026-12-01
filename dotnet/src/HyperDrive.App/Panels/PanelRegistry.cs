@@ -1,5 +1,3 @@
-using Avalonia.Controls;
-using Avalonia.Layout;
 using HyperDrive.App.Docking;
 using HyperDrive.App.Services;
 
@@ -20,12 +18,4 @@ public static class PanelRegistry
         new StreamQueuePanel(app),
         new DisplayControlsPanel(app),
     ];
-
-    /// <summary>What a panel that isn't ported yet shows.</summary>
-    public static Control Placeholder(AppPanel panel) => new TextBlock
-    {
-        Text = Tr.App("Coming soon") + ": " + panel.Title,
-        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-        Classes = { "muted" },
-    };
 }
