@@ -81,6 +81,12 @@
           <Border x:Name="PhaseType" Background="{DynamicResource HdRaised}" CornerRadius="8" Padding="8,1" VerticalAlignment="Center">
             <TextBlock x:Name="PhaseTypeText" Classes="muted" FontSize="11" />
           </Border>
+          <ToggleButton x:Name="PhasesButton" Classes="bar" VerticalAlignment="Center" ToolTip.Tip="{app:Tr 'Phases and players'}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="people" />
+              <TextBlock Text="{app:Tr 'Phases and players'}" />
+            </StackPanel>
+          </ToggleButton>
         </StackPanel>
       </DockPanel>
     </Border>

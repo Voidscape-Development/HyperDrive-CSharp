@@ -2,6 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using HyperDrive.App.Controls;
+using HyperDrive.App.Panels.Scoreboard;
 using HyperDrive.App.Services;
 using HyperDrive.Core;
 
@@ -65,6 +67,9 @@ public partial class CommentatorCard : UserControl
         };
         MoveUpButton.Click += (_, _) => _all.MoveUp(Commentator.Index - 1);
         MoveDownButton.Click += (_, _) => _all.MoveDown(Commentator.Index - 1);
+        // Dragged by its grip onto another commentator: it takes their place
+        DragReorder.Attach(Grip, () => (Parent as Panel)?.Children.OfType<CommentatorCard>().Select(c => ((Control)c, c.Commentator)) ?? [],
+            target => _all.Move(Commentator.Index - 1, target.Index - 1));
 
         LoadLists();
         commentator.Changed += Refresh;
@@ -78,11 +83,13 @@ public partial class CommentatorCard : UserControl
         {
             app.Players.DbUpdated += ListsChanged;
             app.Countries.Updated += ListsChanged;
+            Lists.Changed += CharacterListsChanged;
         };
         DetachedFromVisualTree += (_, _) =>
         {
             app.Players.DbUpdated -= ListsChanged;
             app.Countries.Updated -= ListsChanged;
+            Lists.Changed -= CharacterListsChanged;
         };
         Refresh();
     }
@@ -133,8 +140,10 @@ public partial class CommentatorCard : UserControl
             PronounBox.ItemsSource = _app.Pronouns.List.ToList();
             var countries = _app.Countries.All;
             _countryCodes = [.. countries.Keys];
-            CountryBox.ItemsSource = new List<string> { "" }.Concat(_countryCodes.Select(code =>
-                $"{countries[code]["display_name"]} / {countries[code]["en_name"]} ({code})")).ToList();
+            // With their flags
+            CountryBox.ItemTemplate = Lists.Template(16);
+            CountryBox.ItemsSource = new List<Option> { new("", null) }.Concat(_countryCodes.Select(code => new Option(
+                $"{countries[code]["display_name"]} / {countries[code]["en_name"]} ({code})", null, Json.PyText(_app.Countries.GetBasicCountryInfo(code)?["asset"] ?? "")))).ToList();
         }
         finally { _updating = false; }
     }
@@ -192,6 +201,16 @@ public partial class CommentatorCard : UserControl
         finally { _updating = false; }
     }
 
+    ScoreboardLists Lists => ScoreboardLists.Shared(_app);
+
+    void CharacterListsChanged(string list)
+    {
+        if (list != nameof(ScoreboardLists.Characters)) return;
+        _updating = true;
+        try { UpdateCharacters(); }
+        finally { _updating = false; }
+    }
+
     /// <summary>A row per character: the character, its skin and, for games that have them, its variant.</summary>
     void UpdateCharacters()
     {
@@ -202,9 +221,12 @@ public partial class CommentatorCard : UserControl
         while (CharacterRows.Children.Count < slots.Count)
         {
             var i = CharacterRows.Children.Count;
-            var character = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, IsTextSearchEnabled = true, Name = $"character_{i + 1}" };
-            var skin = new ComboBox { Width = 120, Name = $"character_color_{i + 1}" };
-            var variant = new ComboBox { Width = 110, Name = "variants" };
+            var character = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Name = $"character_{i + 1}", ItemTemplate = Lists.Template(24) };
+            var skin = new ComboBox { Width = 120, Name = $"character_color_{i + 1}", ItemTemplate = Lists.Template(24) };
+            var variant = new ComboBox { Width = 110, Name = "variants", ItemTemplate = Lists.Template(20) };
+            // The character grid, with the commentator's saved mains first
+            CharacterPicker.Attach(_app, character, skin, variant, () => CharacterPicker.MainsOf(
+                _app.Players.GetPlayer(Core.Players.Tags.MakeTag(Commentator.Team, Commentator.Name)), _app.Games.SelectedGame));
             character.SelectionChanged += (_, _) =>
             {
                 if (!_updating) Commentator.SetCharacter(i, character.SelectedIndex > 0 ? Json.PyText(_app.Games.CharacterItems[character.SelectedIndex - 1].Data["en_name"]) : null);
@@ -224,23 +246,24 @@ public partial class CommentatorCard : UserControl
             row.Children.AddRange([variant, skin, character]);
             CharacterRows.Children.Add(row);
         }
-        var characterTexts = new List<string> { "" }.Concat(characters.Select(c => c.Text)).ToList();
-        var variantTexts = new List<string> { "" }.Concat(_app.Games.VariantItems.Select(v => v.Text)).ToList();
+
         for (var i = 0; i < slots.Count; i++)
         {
             var row = (DockPanel)CharacterRows.Children[i];
             var (variant, skin, character) = ((ComboBox)row.Children[0], (ComboBox)row.Children[1], (ComboBox)row.Children[2]);
-            if (character.ItemsSource is not List<string> list || !list.SequenceEqual(characterTexts)) character.ItemsSource = characterTexts;
+            // The shared lists: the game's characters, a blank first, as GameAssetManager has them
+            if (!ReferenceEquals(character.ItemsSource, Lists.Characters)) character.ItemsSource = Lists.Characters;
             var index = slots[i].Character is { } key ? characters.ToList().FindIndex(c => Json.PyText(c.Data["en_name"]) == key) : -1;
             character.SelectedIndex = index + 1;
             var skins = slots[i].Character is { } k ? _app.Games.SkinItems.GetValueOrDefault(k) ?? [] : [];
-            skin.ItemsSource = skins.Select(s => s.Text).ToList();
+            var skinItems = slots[i].Character is { } sk ? Lists.Skins.GetValueOrDefault(sk) ?? [] : [];
+            if (!ReferenceEquals(skin.ItemsSource, skinItems)) skin.ItemsSource = skinItems;
             skin.SelectedIndex = skins.Count == 0 ? -1 : Math.Min(slots[i].Skin, skins.Count - 1);
             skin.IsEnabled = skins.Count > 0;
             variant.IsVisible = hasVariants;
             if (hasVariants)
             {
-                variant.ItemsSource = variantTexts;
+                if (!ReferenceEquals(variant.ItemsSource, Lists.Variants)) variant.ItemsSource = Lists.Variants;
                 variant.SelectedIndex = slots[i].Variant is { } v ? _app.Games.VariantItems.ToList().FindIndex(x => Json.PyText(x.Data["en_name"]) == v) + 1 : 0;
             }
         }

@@ -17,6 +17,10 @@
             <theming:Icon Kind="arrow_down" Width="14" Height="14" />
           </Button>
         </StackPanel>
+        <Border x:Name="Grip" DockPanel.Dock="Left" Background="Transparent" Cursor="SizeAll" Padding="2,0,6,0"
+                VerticalAlignment="Center" ToolTip.Tip="{app:Tr 'Drag to move'}">
+          <theming:Icon Kind="grip" />
+        </Border>
         <Button x:Name="DetailsButton" DockPanel.Dock="Left" Classes="flat" Margin="0,0,6,0">
           <theming:Icon x:Name="DetailsIcon" Kind="arrow_down" Width="14" Height="14" />
         </Button>

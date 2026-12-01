@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
+using HyperDrive.App.Controls;
 using HyperDrive.App.Services;
 using HyperDrive.Core.Tournament;
 
@@ -119,6 +120,8 @@ public partial class StreamQueueView : UserControl
                     Header = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { header, close } },
                     Content = content,
                 };
+                // Dragged onto another tab, the stream takes its place
+                DragReorder.Attach(item, () => _tabs.Values.Select(t => ((Control)t.Item, t.Tab.StreamName)), target => MoveStream(name, target));
                 _tabs[name] = tab = (item, content, header);
                 Tabs.Items.Insert(Math.Min(i, Tabs.Items.Count), item);
             }
@@ -137,6 +140,16 @@ public partial class StreamQueueView : UserControl
         Tabs.IsVisible = names.Count > 0;
         Empty.IsVisible = names.Count == 0;
         UpdateStatus();
+    }
+
+    /// <summary>A stream's tab dragged onto another's: it takes its place.</summary>
+    public void MoveStream(string name, string target)
+    {
+        var names = _queue.Model.Streams.Select(s => s.Name).ToList();
+        if (name == target || names.IndexOf(target) < 0 || names.IndexOf(name) < 0) return;
+        _queue.Model.MoveStream(name, names.IndexOf(target) - names.IndexOf(name));
+        _queue.Update();
+        if (_tabs.TryGetValue(name, out var tab)) Tabs.SelectedItem = tab.Item;
     }
 
     async Task CloseTab(string name)

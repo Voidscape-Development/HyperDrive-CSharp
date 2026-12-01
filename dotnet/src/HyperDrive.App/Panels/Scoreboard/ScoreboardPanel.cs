@@ -25,7 +25,7 @@ public sealed class ScoreboardPanel : AppPanel
 
     public ScoreboardPanel(AppServices app) : base(app, "scoreboard", "Scoreboard Manager")
     {
-        Lists = new ScoreboardLists(app);
+        Lists = ScoreboardLists.Shared(app);
         // The dashboard adds and removes scoreboards from the web server's threads
         app.Scoreboards.Create = number => OnUi(() =>
         {

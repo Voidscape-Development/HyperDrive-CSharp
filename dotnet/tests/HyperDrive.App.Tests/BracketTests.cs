@@ -334,7 +334,8 @@ public class BracketTests
         Assert.Equal("bracket.rosters.1234", (string?)state.Get("bracket.channels.main.playersPath"));
         Assert.Equal("startgg", (string?)state.Get("bracket.phases")![1]!["source"]);
         Assert.Equal("1234", (string?)state.Get("bracket.phases")![1]!["phaseGroupId"]);
-        Assert.Equal("TEAM|Bravo", (string?)state.Get("bracket.rosters.1234.slot.2.player.1.mergedName"));
+        // The player list fills it in, as the player widgets did
+        Assert.Equal("TEAM | Bravo", (string?)state.Get("bracket.rosters.1234.slot.2.player.1.mergedName"));
         Assert.Equal("BR", (string?)state.Get("bracket.players.slot.1.player.1.country.code"));
         Assert.Equal("Alpha", manager.PlayerName(1));
         var sets = (JsonObject)state.Get("bracket.bracket.sets")!;

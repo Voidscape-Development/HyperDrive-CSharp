@@ -50,10 +50,10 @@ public partial class PlayerCard : UserControl
     // For the designer
     public PlayerCard() : this(null!, null!, "", 0, 0) { }
 
-    public PlayerCard(AppServices app, ScoreboardLists lists, string path, int index, int teamNumber)
+    public PlayerCard(AppServices app, ScoreboardLists lists, string path, int index, int teamNumber, PlayerEntry? entry = null)
     {
         InitializeComponent();
-        (_app, _lists, Path, Index, TeamNumber) = (app, lists, path, index, teamNumber);
+        (_app, _lists, Path, Index, TeamNumber, _entry, _loading) = (app, lists, path, index, teamNumber, entry, entry is not null);
         if (app is null) return;
 
         TagBox.ItemsSource = lists.Tags;
@@ -75,15 +75,16 @@ public partial class PlayerCard : UserControl
         };
         CustomText.TextChanged += (_, _) =>
         {
-            _app.State.Set($"{Path}.custom_textbox", CustomText.Text ?? "");
+            Put($"{Path}.custom_textbox", CustomText.Text ?? "");
             DataChanged?.Invoke();
         };
         Seed.ValueChanged += (_, _) =>
         {
-            _app.State.Set($"{Path}.seed", SeedValue);
+            Put($"{Path}.seed", SeedValue);
+            ToEntry("seed");
             SeedChanged?.Invoke();
         };
-        Birthday.IsCheckedChanged += (_, _) => _app.State.Set($"{Path}.birthday", Birthday.IsChecked == true);
+        Birthday.IsCheckedChanged += (_, _) => Put($"{Path}.birthday", Birthday.IsChecked == true);
         Country.SelectionChanged += (_, _) =>
         {
             LoadStates();
@@ -106,12 +107,13 @@ public partial class PlayerCard : UserControl
 
         // What Python's widget exported when made
         ExportSocials();
-        _app.State.Set($"{Path}.seed", 0);
-        _app.State.Set($"{Path}.birthday", false);
+        Put($"{Path}.seed", 0);
+        Put($"{Path}.birthday", false);
         Country.SelectedIndex = 0;
         ComboChanged("country", Country);
         SetCharactersPerPlayer(1);
         ManageSaveText();
+        if (entry is not null) FollowEntry();
     }
 
     /// <summary>Stops following the shared lists, once the card is removed.</summary>
@@ -147,7 +149,8 @@ public partial class PlayerCard : UserControl
 
     void CommitText(string key, string? text)
     {
-        _app.State.Set($"{Path}.{key}", text ?? "");
+        Put($"{Path}.{key}", text ?? "");
+        ToEntry(key);
         DataChanged?.Invoke();
     }
 
@@ -162,7 +165,8 @@ public partial class PlayerCard : UserControl
 
     void ComboChanged(string key, ComboBox combo)
     {
-        _app.State.Set($"{Path}.{key}", SelectedData(combo)?.DeepClone() ?? (combo.SelectedItem is null ? null : new JsonObject()));
+        Put($"{Path}.{key}", SelectedData(combo)?.DeepClone() ?? (combo.SelectedItem is null ? null : new JsonObject()));
+        ToEntry(key);
         DataChanged?.Invoke();
     }
 
@@ -228,6 +232,7 @@ public partial class PlayerCard : UserControl
             CharactersPanel.Children.Add(row.Panel);
             row.Character.SelectedIndex = 0;
             row.Variant.SelectedIndex = 0;
+            AttachPicker(row);
         }
         while (_rows.Count > number)
         {
@@ -262,6 +267,11 @@ public partial class PlayerCard : UserControl
 
     void ReloadCharacters()
     {
+        if (_entry is not null)
+        {
+            ReloadEntryCharacters();
+            return;
+        }
         foreach (var row in _rows)
         {
             row.Character.ItemsSource = _lists.Characters;
@@ -277,8 +287,8 @@ public partial class PlayerCard : UserControl
     {
         foreach (var row in _rows)
         {
-            row.Variant.IsVisible = _lists.HasVariants;
-            Grid.SetColumnSpan(row.Skin, _lists.HasVariants ? 1 : 2);
+            row.Variant.IsVisible = _lists.HasVariants && _entry is null;
+            Grid.SetColumnSpan(row.Skin, row.Variant.IsVisible ? 1 : 2);
         }
     }
 
@@ -312,8 +322,9 @@ public partial class PlayerCard : UserControl
     public void CharactersChanged(bool includeMains = false)
     {
         var characters = CharactersJson();
-        _app.State.Set($"{Path}.character", characters);
-        if (includeMains) _app.State.Set($"{Path}.mains", characters);
+        Put($"{Path}.character", characters);
+        if (includeMains) Put($"{Path}.mains", characters);
+        ToEntry("character");
     }
 
     /// <summary>The en_name of the character in each slot ("" for none).</summary>
@@ -452,7 +463,7 @@ public partial class PlayerCard : UserControl
             CommitText(key, text);
         NameDone();
         ExportPlayerId(s.Extras["id"]);
-        foreach (var key in SwappedKeys.Where(k => k != "id")) _app.State.Set($"{Path}.{key}", s.Extras[key]);
+        foreach (var key in SwappedKeys.Where(k => k != "id")) Put($"{Path}.{key}", s.Extras[key]);
         SetOtherSocials(s.Socials);
     }
 
@@ -488,6 +499,11 @@ public partial class PlayerCard : UserControl
     /// dontLoadFromDb; their mains go in the character slots unless noMains.</summary>
     public void SetData(JsonObject data, bool dontLoadFromDb = false, bool clear = true, bool noMains = false, bool enrichBlocking = true)
     {
+        if (_entry is not null)
+        {
+            _entry.SetData(data, !dontLoadFromDb, clear, noMains, enrichBlocking);
+            return;
+        }
         data = data.DeepClone().AsObject();
         using var _ = _app.State.SaveBlock();
         if (clear) Clear(noMains);
@@ -566,12 +582,12 @@ public partial class PlayerCard : UserControl
         if (Py.Truthy(data["mains"]) && !noMains) ApplyMains(data["mains"]);
         if (data["seed"] is { } seed && Py.Int(seed) is { } seedValue)
         {
-            if (seedValue > 0) _app.State.Set($"{Path}.seed", seedValue);
+            if (seedValue > 0) Put($"{Path}.seed", seedValue);
             Seed.Value = Math.Max(0, seedValue);
         }
         foreach (var key in new[] { "wins", "losses", "winPercentage" })
-            if (data[key] is { } value) _app.State.Set($"{Path}.{key}", value.DeepClone());
-        if (Py.Truthy(data["city"])) _app.State.Set($"{Path}.city", data["city"]!.DeepClone());
+            if (data[key] is { } value) Put($"{Path}.{key}", value.DeepClone());
+        if (Py.Truthy(data["city"])) Put($"{Path}.city", data["city"]!.DeepClone());
     }
 
     public void SetLosers(bool value)
@@ -582,6 +598,11 @@ public partial class PlayerCard : UserControl
 
     public void Clear(bool noMains = false)
     {
+        if (_entry is not null)
+        {
+            ClearEntry(noMains);
+            return;
+        }
         using (_app.State.SaveBlock())
         {
             foreach (var (key, box) in new (string, TextBox)[] { ("team", Sponsor), ("real_name", RealName), ("twitter", Twitter) })
@@ -600,7 +621,7 @@ public partial class PlayerCard : UserControl
                     if (key == "name") NameDone();
                 }
             Seed.Value = 0;
-            _app.State.Set($"{Path}.seed", 0);
+            Put($"{Path}.seed", 0);
             if (!string.IsNullOrEmpty(CustomText.Text)) CustomText.Text = "";
             Country.SelectedIndex = 0;
             State.SelectedIndex = 0;
@@ -613,7 +634,7 @@ public partial class PlayerCard : UserControl
                 }
             SetOtherSocials([]);
         }
-        foreach (var key in new[] { "online_avatar", "wins", "losses", "winPercentage" }) _app.State.Unset($"{Path}.{key}");
+        foreach (var key in new[] { "online_avatar", "wins", "losses", "winPercentage" }) Drop($"{Path}.{key}");
     }
 
     // =====================================================
@@ -673,15 +694,15 @@ public partial class PlayerCard : UserControl
 
     void ExportSocials()
     {
-        _app.State.Set($"{Path}.socials", SocialsJson());
+        Put($"{Path}.socials", SocialsJson());
         DataChanged?.Invoke();
     }
 
     void ExportPlayerImages(JsonNode? onlineAvatar = null)
     {
-        _app.State.Set($"{Path}.online_avatar", onlineAvatar);
+        Put($"{Path}.online_avatar", onlineAvatar);
         // Local avatar, sponsor logos and custom data, kept up to date
-        _app.Export.ExportPlayerMedia(GamerTag, SponsorText, Path);
+        if (_entry is null) _app.Export.ExportPlayerMedia(GamerTag, SponsorText, Path);
     }
 
     void NameChanged()
@@ -705,21 +726,21 @@ public partial class PlayerCard : UserControl
             merged += " [L]";
             nameOnly += " [L]";
         }
-        _app.State.Set($"{Path}.mergedName", merged);
-        _app.State.Set($"{Path}.mergedOnlyName", nameOnly);
+        Put($"{Path}.mergedName", merged);
+        Put($"{Path}.mergedOnlyName", nameOnly);
     }
 
     void ExportPlayerId(JsonNode? id = null)
     {
         if (Py.Same(_app.State.Get($"{Path}.id"), id)) return;
-        _app.State.Set($"{Path}.id", id);
+        Put($"{Path}.id", id);
         // While swapping the id goes through other values: SwapWith says so once
         if (!_swapping) IdChanged?.Invoke();
     }
 
     void ExportPlayerCity(JsonNode? city)
     {
-        if (!Py.Same(_app.State.Get($"{Path}.city"), city)) _app.State.Set($"{Path}.city", city);
+        if (!Py.Same(_app.State.Get($"{Path}.city"), city)) Put($"{Path}.city", city);
     }
 
     // =====================================================

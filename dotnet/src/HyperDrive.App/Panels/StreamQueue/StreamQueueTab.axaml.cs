@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using HyperDrive.App.Controls;
 using HyperDrive.App.Services;
 using HyperDrive.Core;
 using HyperDrive.Core.Tournament;
@@ -134,7 +135,9 @@ public partial class StreamQueueTab : UserControl
                 }
                 if (isOnStream)
                     foreach (var cell in row.Children.OfType<TextBlock>()) cell.FontWeight = FontWeight.Bold;
-                items.Add(new ListBoxItem { Content = row, Tag = entry.Key });
+                var item = new ListBoxItem { Content = row, Tag = entry.Key };
+                DragReorder.Attach(item, () => Sets.Items.OfType<ListBoxItem>().Select(i => ((Control)i, (string)i.Tag!)), target => DropOn(entry.Key, target));
+                items.Add(item);
             }
             Sets.ItemsSource = items;
             SelectedKey = selected;
@@ -157,6 +160,17 @@ public partial class StreamQueueTab : UserControl
         if (SelectedKey is not { } key) return;
         _queue.Model.Move(StreamName, key, offset);
         _queue.Update();
+    }
+
+    /// <summary>A set dragged onto another: it takes its place.</summary>
+    public void DropOn(string key, string target)
+    {
+        var keys = _queue.Model.Queue(StreamName).Select(e => e.Key).ToList();
+        var index = keys.IndexOf(target);
+        if (key == target || index < 0) return;
+        _queue.Model.MoveTo(StreamName, key, index);
+        _queue.Update();
+        SelectedKey = key;
     }
 
     void RemoveSelected()

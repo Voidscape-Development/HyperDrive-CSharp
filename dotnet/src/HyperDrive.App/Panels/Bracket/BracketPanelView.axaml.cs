@@ -16,7 +16,7 @@ namespace HyperDrive.App.Panels;
 /// <summary>
 /// The bracket panel's view (BracketWidget.py's): a tab per channel, the channel's phase (its menu
 /// shows another one) and where it comes from (loading start.gg's phase groups, in a flyout), the
-/// focus bar, and the bracket. Building phases here (the phases and players window) isn't ported yet.
+/// focus bar, and the bracket; the phases are built in the phases and players window.
 /// </summary>
 public partial class BracketPanelView : UserControl
 {
@@ -104,6 +104,53 @@ public partial class BracketPanelView : UserControl
         UpdateTabs();
         UpdateSources();
         Sync();
+        FollowPhasesWindow();
+    }
+
+    // =====================================================
+    // PHASES AND PLAYERS WINDOW
+    // =====================================================
+    /// <summary>The phases and players window, while it's open.</summary>
+    public PhasesWindow? PhasesWindow { get; private set; }
+
+    /// <summary>The header's button opens and closes the window; it comes back with the panel if it was open.</summary>
+    void FollowPhasesWindow()
+    {
+        PhasesButton.IsCheckedChanged += (_, _) => SetPhasesWindowShown(PhasesButton.IsChecked == true);
+        AttachedToVisualTree += (_, _) =>
+        {
+            if (_app.Settings.Get(PhasesWindow.ShownSetting, false)) Dispatcher.UIThread.Post(() => SetPhasesWindowShown(true));
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            var window = PhasesWindow;
+            PhasesWindow = null;
+            window?.Close();
+        };
+    }
+
+    public void SetPhasesWindowShown(bool shown)
+    {
+        if (shown && PhasesWindow is null && TopLevel.GetTopLevel(this) is Window owner)
+        {
+            var window = PhasesWindow = new PhasesWindow(_app, _manager);
+            window.Closed += (_, _) =>
+            {
+                // Closed by the user, not with the panel
+                if (PhasesWindow != window) return;
+                PhasesWindow = null;
+                SetPhasesWindowShown(false);
+            };
+            window.Show(owner);
+        }
+        else if (!shown && PhasesWindow is { } open)
+        {
+            PhasesWindow = null;
+            open.Close();
+        }
+        PhasesButton.IsChecked = PhasesWindow is not null;
+        if (_app.Settings.Get(PhasesWindow.ShownSetting, false) != (PhasesWindow is not null))
+            _app.Settings.Set(PhasesWindow.ShownSetting, PhasesWindow is not null);
     }
 
     FocusChannel Ch => _manager.Ch;

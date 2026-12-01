@@ -19,7 +19,7 @@ namespace HyperDrive.App.Panels;
 /// results (by hand or every so often), and bracket.* in the state. It lives as long as the
 /// program, whether the panel is shown or not; <see cref="For"/> gives the program's.
 /// </summary>
-public sealed class BracketManager
+public sealed partial class BracketManager
 {
     public const string SavePath = "./user_data/bracket_tournament.json";
     public const string Job = "bracket_sets";
@@ -34,8 +34,12 @@ public sealed class BracketManager
     readonly AppServices _app;
     readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     // The player lists: "local" (the phases built here) and one per start.gg phase group, by its
-    // id, with their number of slots
-    readonly Dictionary<string, int> _rosters = new() { [Local] = 8 };
+    // id (PlayerListWidget.py's, at bracket.rosters.<key>)
+    readonly Dictionary<string, PlayerList> _rosters = [];
+    // start.gg's entrants of each phase group, and those whose mains were filled in once fetched
+    readonly Dictionary<string, JsonArray> _groupEntrants = [];
+    readonly Dictionary<string, HashSet<int>> _mainsApplied = [];
+    bool _playersPending, _loadingRoster;
     // Names and bracket type of each start.gg phase group asked for, by id, to build the bracket
     // when its data comes in
     readonly Dictionary<string, JsonObject> _phaseGroupInfo = [];
@@ -79,6 +83,8 @@ public sealed class BracketManager
         tdm.TournamentChanged += () => Dispatcher.UIThread.Post(() => SourcesChanged?.Invoke());
 
         var interval = app.Settings.Get("general.bracket_auto_update_interval", Scheduler.BracketAutoUpdateDefaultIntervalSecs);
+        tdm.PlayerMainsUpdated += () => Dispatcher.UIThread.Post(ApplyFetchedMains);
+        app.Games.GameLoaded += () => Dispatcher.UIThread.Post(SetDefaultsFromAssets);
         app.Scheduler.Register(Job, done => Dispatcher.UIThread.Post(() => AutoUpdateSets(done)), interval * 1000,
             Scheduler.BracketAutoUpdateMinIntervalSecs * 1000);
         if (AutoUpdate) app.Scheduler.Start(Job);
@@ -124,6 +130,7 @@ public sealed class BracketManager
         {
             var key = Json.PyText(phase.ProviderPhaseGroupId);
             _rosters.Remove(key);
+            _groupEntrants.Remove(key);
             _app.State.Unset(BracketExport.RosterPath(key));
         }
         Tournament.Resolve();
@@ -197,69 +204,76 @@ public sealed class BracketManager
     public string CurrentRosterPath => BracketExport.RosterPath(RosterKey(CurrentPhase));
 
     public List<int> RosterIds(string? key = null) =>
-        [.. Enumerable.Range(1, _rosters.GetValueOrDefault(key ?? RosterKey(CurrentPhase), _rosters[Local]))];
+        [.. Enumerable.Range(1, (_rosters.GetValueOrDefault(key ?? RosterKey(CurrentPhase)) ?? Roster(Local)).Slots.Count)];
 
-    /// <summary>A player's name in the current channel's player list.</summary>
+    /// <summary>A player name in the current channel's player list.</summary>
     public string PlayerName(int player) => Export.TeamName(player, CurrentRosterPath);
 
+    /// <summary>The player list of a key ("local", or a start.gg phase group's id), made the first
+    /// time: the local one has 8 slots of one player, a phase group's the characters of the local one.</summary>
+    public PlayerList Roster(string key)
+    {
+        if (_rosters.TryGetValue(key, out var roster)) return roster;
+        roster = new PlayerList(_app, BracketExport.RosterPath(key));
+        _rosters[key] = roster;
+        if (key == Local)
+        {
+            roster.SetSlotNumber(8);
+            roster.SetPlayersPerTeam(1);
+            roster.SetCharactersPerPlayer(1);
+        }
+        else roster.SetCharactersPerPlayer(Roster(Local).CharactersPerPlayer);
+        roster.Changed += PlayersChanged;
+        roster.DataChanged += PlayersChanged;
+        return roster;
+    }
+
+    /// <summary>The player lists, local first.</summary>
+    public IEnumerable<(string Key, PlayerList List)> Rosters => _rosters.OrderBy(r => r.Key != Local).Select(r => (r.Key, r.Value));
+
+    /// <summary>Players were edited: the bracket shows their names, once the edits are in.</summary>
+    void PlayersChanged()
+    {
+        if (_playersPending || _loadingRoster) return;
+        _playersPending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _playersPending = false;
+            Changed();
+        });
+    }
+
     /// <summary>
-    /// Puts a player list in the state (bracket.rosters.&lt;key&gt;.slot.&lt;n&gt;), from teams as
-    /// start.gg's phase groups give them (or as saved): {"name", "players": [{"gamerTag",
-    /// "prefix", "name", "country_code", "state_code", "pronoun", ...}]}. Python's player list
-    /// widget filled it; until the C# one comes, the players' names, countries and states are kept.
+    /// Puts teams in a player list (bracket.rosters.&lt;key&gt;.slot.&lt;n&gt;), as start.gg's phase
+    /// groups give them (or as saved): {"name", "players": [{"gamerTag", "prefix", "name",
+    /// "country_code", "state_code", "pronoun", "mains"...}]}, with at least size slots. The
+    /// player list loads them as the player list panel loads standings: what the player database
+    /// has on them, their mains in the characters.
     /// </summary>
     public void WriteRoster(string key, IReadOnlyList<JsonNode?> teams, int? size = null)
     {
-        var count = Math.Max(size ?? teams.Count, teams.Count);
-        _rosters[key] = count;
-        var slots = new JsonObject();
-        for (var i = 0; i < count; i++)
+        var roster = Roster(key);
+        _loadingRoster = true;
+        try
         {
-            var team = i < teams.Count ? teams[i] as JsonObject ?? [] : [];
-            var players = new JsonObject();
-            var list = (team["players"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-            if (list.Count == 0) list.Add([]);
-            foreach (var p in list) players[(players.Count + 1).ToString()] = PlayerState(p);
-            slots[(i + 1).ToString()] = new JsonObject
+            using var _ = _app.State.SaveBlock();
+            if (teams.Count > 0)
             {
-                ["name"] = (string?)team["name"] ?? "",
-                ["wins"] = team["wins"]?.DeepClone(),
-                ["loses"] = team["losses"]?.DeepClone(),
-                ["winPercentage"] = team["winPercentage"]?.DeepClone(),
-                ["player"] = players,
-            };
+                roster.LoadFromStandings(new JsonArray([.. teams.Select(t => t?.DeepClone())]), enrichBlocking: false);
+                // A team has a player at least
+                roster.SetPlayersPerTeam(Math.Max(1, teams.Max(t => (t?["players"] as JsonArray)?.Count ?? 0)));
+            }
+            roster.SetSlotNumber(Math.Max(size ?? teams.Count, teams.Count));
         }
-        _app.State.Set(BracketExport.RosterPath(key), new JsonObject { ["slot"] = slots });
-    }
-
-    JsonObject PlayerState(JsonObject p)
-    {
-        static string Text(JsonNode? n) => n is null ? "" : Json.PyText(n);
-        var name = Text(p["gamerTag"]);
-        var team = Text(p["prefix"]);
-        var country = Text(p["country_code"]);
-        var stateCode = Text(p["state_code"]);
-        var state = stateCode != "" && _app.Countries.GetStates(country)?[stateCode] is JsonObject s ? (JsonObject)s.DeepClone() : [];
-        return new JsonObject
-        {
-            ["name"] = name,
-            ["team"] = team,
-            ["mergedName"] = team != "" ? team + "|" + name : name,
-            ["real_name"] = Text(p["name"]),
-            ["pronoun"] = Text(p["pronoun"]),
-            ["twitter"] = Text(p["twitter"]),
-            ["online_avatar"] = Text(p["avatar"]),
-            ["country"] = _app.Countries.GetBasicCountryInfo(country == "" ? null : country),
-            ["state"] = state,
-            ["id"] = p["id"]?.DeepClone(),
-        };
+        finally { _loadingRoster = false; }
+        PlayersChanged();
     }
 
     /// <summary>A player list as it's saved: the teams WriteRoster takes back.</summary>
     public JsonArray RosterSnapshot(string key)
     {
         var roster = new JsonArray();
-        for (var i = 1; i <= _rosters.GetValueOrDefault(key); i++)
+        for (var i = 1; i <= (_rosters.GetValueOrDefault(key)?.Slots.Count ?? 0); i++)
         {
             var slot = _app.State.Get($"{BracketExport.RosterPath(key)}.slot.{i}") as JsonObject ?? [];
             var players = new JsonArray();
@@ -280,6 +294,45 @@ public sealed class BracketManager
             roster.Add(new JsonObject { ["name"] = (string?)slot["name"] ?? "", ["players"] = players });
         }
         return roster;
+    }
+
+    /// <summary>The players of start.gg's phase groups whose mains came in after they were loaded:
+    /// loaded again, with them.</summary>
+    void ApplyFetchedMains()
+    {
+        if (_app.Tournament.Provider is not { } provider) return;
+        foreach (var (id, entrants) in _groupEntrants)
+        {
+            if (!_rosters.TryGetValue(id, out var roster)) continue;
+            var applied = _mainsApplied.TryGetValue(id, out var a) ? a : _mainsApplied[id] = [];
+            var update = Enumerable.Range(0, Math.Min(entrants.Count, roster.Slots.Count)).Where(i => !applied.Contains(i)
+                && (entrants[i]?["players"] as JsonArray ?? []).OfType<JsonObject>().Any(p => !Py.Truthy(p["mains"]) && provider.GetCachedMains(p) is not null)).ToList();
+            if (update.Count == 0) continue;
+            applied.UnionWith(update);
+            _loadingRoster = true;
+            try
+            {
+                using var _ = _app.State.SaveBlock();
+                foreach (var i in update) roster.Slots[i].SetTeamData(entrants[i] as JsonObject, enrichBlocking: false);
+            }
+            finally { _loadingRoster = false; }
+        }
+        Changed();
+    }
+
+    /// <summary>A game was loaded: the local player list takes its team sizes, every list its characters.</summary>
+    void SetDefaultsFromAssets()
+    {
+        var local = Roster(Local);
+        local.SetDefaultsFromAssets();
+        foreach (var (key, roster) in _rosters)
+            if (key != Local && roster.CharactersPerPlayer != local.CharactersPerPlayer) roster.SetCharactersPerPlayer(local.CharactersPerPlayer);
+    }
+
+    /// <summary>Characters per player, for every player list.</summary>
+    public void SetCharactersPerPlayer(int value)
+    {
+        foreach (var (_, roster) in _rosters) roster.SetCharactersPerPlayer(value);
     }
 
     /// <summary>bracket.players is the main channel's player list, for layouts reading it.</summary>
@@ -442,6 +495,8 @@ public sealed class BracketManager
 
         using (_app.State.SaveBlock())
         {
+            _groupEntrants[id] = (JsonArray)entrants.DeepClone();
+            _mainsApplied[id] = [];
             WriteRoster(id, [.. entrants]);
             var phase = existing;
             if (phase is not null) phase.Type = bracket.Type;
