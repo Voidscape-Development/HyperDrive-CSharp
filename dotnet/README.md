@@ -15,7 +15,7 @@ is migrated, to Avalonia. Until then this code isn't connected to it.
 | `Core/Brackets` | The bracket model, export, focus and placement | `BracketModel.py`, `BracketExport.py`, `Helpers/Bracket*.py` |
 | `Core/Reporting` | Game reports and the web reporting store | `GameReport.py`, `ReportingStore.py` |
 | `Core/Help` | The guide (Markdig) | `Wiki.py` |
-| `Core/Helpers` | The scheduler | `Scheduler.py` |
+| `Core/Helpers` | The scheduler, player media (avatars, sponsor logos, custom player data), the bad word filter, pronouns, display controls, alt text, the stage strike | `Scheduler.py`, `Helpers/MediaHelper.py`, `Helpers/SponsorHelper.py`, `Helpers/DynamicExport.py`, `Helpers/BadWordFilter.py`, `Helpers/PronounHelper.py`, `Helpers/DisplayControlsHelper.py`, `Helpers/AltTextHelper.py`, `StageStrikeLogic.py` |
 | `HyperDrive.Server` | The web server on ASP.NET Core and Kestrel, with its own Socket.IO v4 server, and the `/admin` player editor | `WebServer.py`, `WebActionRegistry.py`, `WebDashboard.py`, `WebReporting.py`, `LayoutList.py` |
 | `tests/HyperDrive.Tests` | xUnit tests, ported from `test/` | |
 
