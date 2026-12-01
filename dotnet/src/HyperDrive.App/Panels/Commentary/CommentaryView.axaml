@@ -1,0 +1,59 @@
+<!-- The Commentary panel (CommentaryWidget.py): how many commentators and characters each, which of
+     their fields are shown, the commentary dashboard's address, and a card per commentator. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.Commentary.CommentaryView">
+  <UserControl.Styles>
+    <Style Selector="Border.bar">
+      <Setter Property="BorderBrush" Value="{DynamicResource HdRaised}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="16,8" />
+    </Style>
+    <Style Selector="TextBlock.field">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource HdMuted}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- A row's spacing goes with it when it's hidden -->
+    <Style Selector="Grid.fields > Control">
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Button.flat">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="bar">
+      <StackPanel Spacing="6">
+        <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="6">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock VerticalAlignment="Center" Text="{app:Tr 'Number of commentators'}" />
+            <NumericUpDown x:Name="CommentatorCount" Minimum="0" Maximum="99" Increment="1" FormatString="0" Width="110" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock VerticalAlignment="Center" Text="{app:Tr 'Characters per player'}" />
+            <NumericUpDown x:Name="CharacterCount" Minimum="0" Maximum="99" Increment="1" FormatString="0" Width="110" />
+          </StackPanel>
+          <DropDownButton x:Name="DisplayButton" ToolTip.Tip="{app:Tr 'Display options'}">
+            <theming:Icon Kind="eye" />
+          </DropDownButton>
+        </WrapPanel>
+        <TextBlock TextWrapping="Wrap">
+          <Run x:Name="DashboardBefore" />
+          <Run x:Name="DashboardLink" Foreground="{DynamicResource HdAccentText}" />
+          <Run x:Name="DashboardAfter" />
+        </TextBlock>
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <WrapPanel x:Name="Cards" Margin="16,14" ItemSpacing="14" LineSpacing="14" />
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
