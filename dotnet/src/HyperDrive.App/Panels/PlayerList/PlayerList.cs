@@ -174,6 +174,8 @@ public sealed class PlayerList
 
     /// <summary>Slots were added or removed, or an option changed.</summary>
     public event Action? Changed;
+    /// <summary>A slot's name, score or players changed.</summary>
+    public event Action? DataChanged;
     /// <summary>Standings are being loaded (done, total), or finished (null).</summary>
     public event Action<(int Done, int Total)?>? StandingsProgress;
     public bool LoadingStandings { get; private set; }
@@ -189,6 +191,7 @@ public sealed class PlayerList
             while (_slots.Count < number)
             {
                 var s = new PlayerListSlot(_app, this, _slots.Count + 1);
+                s.Changed += () => DataChanged?.Invoke();
                 s.SetPlayersPerTeam(PlayersPerTeam);
                 s.SetCollapsed(SlotCollapsed(s.Index));
                 _slots.Add(s);

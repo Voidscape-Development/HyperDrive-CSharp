@@ -338,9 +338,9 @@ public class TeamBattleTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(3, view.Cards(1).Count);
-        Assert.Equal("Azure", view.Cards(1)[0].Field("name").Text);
+        Assert.Equal("Azure", ((Avalonia.Controls.AutoCompleteBox)view.Cards(1)[0].Field("name")).Text);
         // Typing in a card sends it
-        var name = view.Cards(2)[2].Field("name");
+        var name = (Avalonia.Controls.AutoCompleteBox)view.Cards(2)[2].Field("name");
         name.Text = "Gale";
         name.Focus();
         view.Cards(1)[0].Field("pronoun").Focus();

@@ -120,6 +120,15 @@ public sealed class Commentators
         if (index < _all.Count - 1) _all[index].SwapWith(_all[index + 1]);
     }
 
+    /// <summary>Moves a commentator to another's place (dragged by its grip): the ones in between
+    /// shift, one swap at a time as the move buttons do (PlayerDrag.py).</summary>
+    public void Move(int from, int to)
+    {
+        if (from < 0 || to < 0 || from >= _all.Count || to >= _all.Count || from == to) return;
+        using var _ = _app.State.SaveBlock();
+        foreach (var (a, b) in Scoreboard.ScoreboardView.MovePairs<Commentator>([_all], _all[from], _all[to])) a.SwapWith(b);
+    }
+
     /// <summary>Shows or hides the fields of a display option (not saved, as in Python).</summary>
     public void SetShown(string setting, bool shown)
     {

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using HyperDrive.App.Panels.Scoreboard;
 using HyperDrive.App.Services;
 using HyperDrive.App.Theming;
 
@@ -16,15 +17,19 @@ public partial class PlayerListView : UserControl
     readonly AppServices _app;
     readonly PlayerList _list;
     readonly List<SlotView> _slots = [];
+    readonly string _displaySettings = DisplaySettings;
     bool _filling;
 
     public PlayerListView() : this(null!, null!) { }
 
-    public PlayerListView(AppServices app, PlayerList list)
+    /// <param name="displaySettings">Where the eye button keeps its choices.</param>
+    /// <param name="standings">With the standings and results buttons (the bracket's lists have neither).</param>
+    public PlayerListView(AppServices app, PlayerList list, string displaySettings = DisplaySettings, bool standings = true)
     {
         InitializeComponent();
-        (_app, _list) = (app, list);
+        (_app, _list, _displaySettings) = (app, list, displaySettings);
         if (app is null) return;
+        LoadStandings.IsVisible = ResultsButton.IsVisible = standings;
 
         ToolTip.SetTip(StartCollapsed, Tr.App("Slots start collapsed to their title when HyperDrive opens. Off: they open as you left them"));
         ToolTip.SetTip(CompactPlayers, Tr.App("Folds every player's details away, keeping their tag, sponsor and characters"));
@@ -43,7 +48,7 @@ public partial class PlayerListView : UserControl
         {
             if (TopLevel.GetTopLevel(this) is Window owner) _ = new ResultsWindow(app).ShowDialog(owner);
         };
-        EyeButton.Flyout = PlayerDisplay.Menu(app, DisplaySettings, PlayerDisplay.Elements.Select(e => e.Key), ApplyDisplay);
+        EyeButton.Flyout = PlayerDisplay.Menu(app, displaySettings, PlayerDisplay.Elements.Select(e => e.Key), ApplyDisplay);
         list.StandingsProgress += progress => Py.OnUi(() =>
         {
             LoadStandingsText.Text = progress is { } p
@@ -107,7 +112,7 @@ public partial class PlayerListView : UserControl
 
     void ApplyDisplay(PlayerCard card)
     {
-        foreach (var (_, key) in PlayerDisplay.Elements) card.SetShown(key, PlayerDisplay.IsShown(_app, DisplaySettings, key));
+        foreach (var (_, key) in PlayerDisplay.Elements) card.SetShown(key, PlayerDisplay.IsShown(_app, _displaySettings, key));
     }
 
     /// <summary>A slot (PlayerListSlotWidget.py): its title row, still shown (and edited) when
@@ -183,9 +188,12 @@ public partial class PlayerListView : UserControl
             while (Cards.Count < players.Count)
             {
                 var player = players[Cards.Count];
-                var card = new PlayerCard(_view._app, player) { Width = 280 };
-                card.MoveUp.Click += (_, _) => Slot.MovePlayer(player, -1);
-                card.MoveDown.Click += (_, _) => Slot.MovePlayer(player, 1);
+                var card = new PlayerCard(_view._app, player) { Width = 340 };
+                card.MoveUpClicked += () => Slot.MovePlayer(player, -1);
+                card.MoveDownClicked += () => Slot.MovePlayer(player, 1);
+                // Dragged by its grip to another place, in this slot or another
+                card.Dropped += (source, point) => PlayerCard.Drop([.. _view._slots.Select(s => (IReadOnlyList<PlayerCard>)s.Cards)], source, point,
+                    (a, b) => a.Entry!.SwapWith(b.Entry!));
                 // Folded as it was last time, or as "compact players" says
                 card.SetDetailsShown(_view._list.PlayerDetailsShown(Slot.Index, player.Index));
                 card.DetailsButton.Click += (_, _) => _view._list.SavePlayerDetailsShown(Slot.Index, player.Index, card.DetailsShown);
@@ -193,7 +201,7 @@ public partial class PlayerListView : UserControl
                 Cards.Add(card);
                 _players.Children.Add(card);
             }
-            foreach (var card in Cards) card.SetDetailsShown(_view._list.PlayerDetailsShown(Slot.Index, card.Entry.Index));
+            foreach (var card in Cards) card.SetDetailsShown(_view._list.PlayerDetailsShown(Slot.Index, card.Entry!.Index));
         }
     }
 }

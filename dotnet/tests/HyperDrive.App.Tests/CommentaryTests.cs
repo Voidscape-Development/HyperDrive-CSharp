@@ -178,7 +178,7 @@ public class CommentaryTests
         T Find<T>(Control parent, string name) where T : Control => parent.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
         Assert.Equal("Azure", Find<AutoCompleteBox>(cards[0], "NameBox").Text);
         Assert.Equal("Update player", Find<TextBlock>(cards[0], "SaveText").Text);
-        Assert.StartsWith("Brazil", (string?)Find<ComboBox>(cards[0], "CountryBox").SelectedItem);
+        Assert.StartsWith("Brazil", Find<ComboBox>(cards[0], "CountryBox").SelectedItem?.ToString());
         Assert.True(File.Exists(ShellTests.Screenshot(window, "commentary")));
 
         // Typing a field: taken once leaving it

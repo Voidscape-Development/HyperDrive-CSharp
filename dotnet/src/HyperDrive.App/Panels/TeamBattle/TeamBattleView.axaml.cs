@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using HyperDrive.App.Panels.Scoreboard;
 using HyperDrive.App.Services;
 
 namespace HyperDrive.App.Panels;
@@ -196,8 +197,11 @@ public partial class TeamBattleView : UserControl
                 var player = players[Cards.Count];
                 var card = new PlayerCard(_view._app, player.Entry, player);
                 card.DetailsButton.IsVisible = false;
-                card.MoveUp.Click += (_, _) => battle.MovePlayer(_team, player, -1);
-                card.MoveDown.Click += (_, _) => battle.MovePlayer(_team, player, 1);
+                card.MoveUpClicked += () => battle.MovePlayer(_team, player, -1);
+                card.MoveDownClicked += () => battle.MovePlayer(_team, player, 1);
+                // Dragged by its grip to another place, in this team or the other
+                card.Dropped += (source, point) => PlayerCard.Drop([.. _view._columns.Select(c => (IReadOnlyList<PlayerCard>)c.Cards)], source, point,
+                    (a, b) => battle.SwapPlayers(a.Battle!, b.Battle!));
                 Cards.Add(card);
                 _players.Children.Add(card);
             }

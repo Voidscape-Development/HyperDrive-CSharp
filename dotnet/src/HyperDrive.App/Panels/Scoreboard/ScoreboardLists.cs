@@ -26,6 +26,11 @@ public sealed class ScoreboardLists
     readonly AppServices _app;
     readonly Dictionary<string, Bitmap?> _images = [];
 
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AppServices, ScoreboardLists> Lists = [];
+
+    /// <summary>The program's lists, shared by the panels' player cards (made the first time).</summary>
+    public static ScoreboardLists Shared(AppServices app) => Lists.GetValue(app, a => new ScoreboardLists(a));
+
     public ScoreboardLists(AppServices app)
     {
         _app = app;
@@ -67,7 +72,10 @@ public sealed class ScoreboardLists
     {
         var countries = new List<Option> { new("", []) };
         foreach (var (code, country) in _app.Countries.All)
-            countries.Add(new($"{Py.Str(country["display_name"])} / {Py.Str(country["en_name"])} ({code})", _app.Countries.GetBasicCountryInfo(code)));
+        {
+            var info = _app.Countries.GetBasicCountryInfo(code);
+            countries.Add(new($"{Py.Str(country["display_name"])} / {Py.Str(country["en_name"])} ({code})", info, Py.Text(info?["asset"])));
+        }
         foreach (var flag in _app.Countries.CustomFlags())
             countries.Add(new(Py.Str(flag["display_name"]), flag, Py.Str(flag["asset"])));
         Countries = countries;
@@ -146,6 +154,9 @@ public sealed class ScoreboardLists
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         if (option?.Icon is { } icon && Image(icon) is { } bitmap)
             row.Children.Add(new Image { Source = bitmap, Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center });
+        // SVG flags are drawn in their colors, as wide as they are
+        else if (option?.Icon is { } svg && svg.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+            row.Children.Add(new Theming.Icon { Source = Path.Combine(_app.Root, svg), Width = size * 1.5, Height = size, VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(new TextBlock { Text = option?.Text ?? "", VerticalAlignment = VerticalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis });
         return row;
     });
