@@ -213,15 +213,24 @@ public sealed partial class Wiki(string root, ILogger? logger = null) : IWiki
     /// <summary>A page as HTML: for the Guide window, or for the browser (web).</summary>
     public string Html(string name, bool web = false)
     {
-        if (Get(name) is not { } page) return "";
-        var document = Markdown.Parse(page.Source, Pipeline);
-        AddHeadingIds(document);
+        if (Document(name) is not { } document) return "";
         using var writer = new StringWriter();
         var renderer = new HtmlRenderer(writer);
         Pipeline.Setup(renderer);
         renderer.ObjectRenderers.Replace<LinkInlineRenderer>(new LinkRenderer(web));
         renderer.Render(document);
         return writer.ToString().TrimEnd('\n');
+    }
+
+    /// <summary>A page's Markdown, parsed, with ids on its headings: what the Guide window draws.</summary>
+    public MarkdownDocument? Document(string name) => Get(name) is { } page ? Parse(page.Source) : null;
+
+    /// <summary>Markdown parsed as the guide's pages are (the release notes are shown this way too).</summary>
+    public static MarkdownDocument Parse(string markdown)
+    {
+        var document = Markdown.Parse(markdown, Pipeline);
+        AddHeadingIds(document);
+        return document;
     }
 
     /// <summary>Ids on the headings, for links to a part of a page, made like Python-Markdown's toc
