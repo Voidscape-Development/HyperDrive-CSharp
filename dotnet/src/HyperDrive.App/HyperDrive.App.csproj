@@ -4,6 +4,9 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>..\..\..\assets\icons\icon.ico</ApplicationIcon>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Views made in code with what they show, so without a parameterless constructor: only the
+         XAML previewer would need one -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\HyperDrive.Server\HyperDrive.Server.csproj" />
