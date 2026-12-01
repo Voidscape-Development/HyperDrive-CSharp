@@ -16,14 +16,6 @@ using Microsoft.OpenApi;
 
 namespace HyperDrive.Server;
 
-/// <summary>The in-app guide's pages (Wiki.py), as HTML.</summary>
-public interface IWiki
-{
-    /// <summary>A page by name ("home" for the first one), or null when there's none.</summary>
-    string? Page(string name);
-    string SearchPage(string query);
-}
-
 /// <summary>What the web server serves and runs: the program's folder (with layout/, assets/,
 /// stage_strike_app/build/, user_data/ and out/), its state and settings, and the program's actions.</summary>
 public sealed record ServerServices(string Root, StateManager State, SettingsManager Settings, IWebActions Actions,

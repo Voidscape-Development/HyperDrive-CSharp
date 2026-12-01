@@ -17,6 +17,6 @@ state.Load();
 
 await using var server = new HyperDriveServer(new ServerServices(root, state, settings,
     NotMigrated.Create<IWebActions>(), NotMigrated.Create<IDashboardActions>(),
-    NotMigrated.Create<IReporting>(), NotMigrated.Create<IWiki>(), new InlineDispatcher()));
+    NotMigrated.Create<IReporting>(), new Wiki(root, log), new InlineDispatcher()));
 await server.StartAsync();
 await server.App.WaitForShutdownAsync();

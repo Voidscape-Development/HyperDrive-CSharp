@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="HyperDrive.Core.Help" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <None Include="..\..\..\test\fixtures\web_server_surface.json" Link="fixtures\web_server_surface.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
