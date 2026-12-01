@@ -11,7 +11,7 @@ is migrated, to Avalonia. Until then this code isn't connected to it.
 | `Core/Locale` | Languages, tournament terms, countries, the program's translations (read from the `.ts` files) | `Helpers/LocaleHelper.py`, `Helpers/CountryHelper.py` |
 | `Core/Players` | The player database (`user_data/players.db`), socials, tags | `PlayerDB.py`, `PlayerDBModels.py`, `Helpers/SocialsHelper.py` |
 | `Core/Assets` | Games, characters, skins, stages, asset packs and their downloads | `GameAssetManager.py`, `AssetDownloader.py`, `Helpers/AssetCatalog.py`, `Helpers/DownloadHelper.py` |
-| `Core/Tournament` | The start.gg client and provider, event lookup, set reporting, completed sets, the stream queue | `TournamentDataProvider/`, `StartGGReporter.py`, `StreamQueue.py`, `SetDurations.py` |
+| `Core/Tournament` | The start.gg client and provider, event lookup, set reporting, completed sets, the stream queue; the loaded event (`TournamentDataManager`, the providers' `ProgramContext`), its info tab's state, players' mains and stats | `TournamentDataProvider/`, `StartGGReporter.py`, `StreamQueue.py`, `SetDurations.py`, `TournamentDataManager.py`, `TournamentInfoWidget.py` (its state), `PlayerMains.py`, `StatsUtil.py` |
 | `Core/Brackets` | The bracket model, export, focus and placement | `BracketModel.py`, `BracketExport.py`, `Helpers/Bracket*.py` |
 | `Core/Reporting` | Game reports and the web reporting store | `GameReport.py`, `ReportingStore.py` |
 | `Core/Help` | The guide (Markdig) | `Wiki.py` |

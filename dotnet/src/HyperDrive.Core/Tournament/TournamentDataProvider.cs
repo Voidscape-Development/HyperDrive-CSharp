@@ -70,8 +70,9 @@ public abstract class TournamentDataProvider(string url, IProviderContext contex
     public IProviderContext Context { get; } = context;
     public string Url { get; protected set; } = url;
     public JsonNode? Videogame { get; protected set; }
-    /// <summary>The game GetTournamentData found, for the manager to load (null when it found none).</summary>
-    public JsonNode? VideogameFound { get; protected set; }
+    /// <summary>The game GetTournamentData found, for the manager to load (null when it found none;
+    /// the manager clears it before asking).</summary>
+    public JsonNode? VideogameFound { get; set; }
 
     // =====================================================
     // TOURNAMENT

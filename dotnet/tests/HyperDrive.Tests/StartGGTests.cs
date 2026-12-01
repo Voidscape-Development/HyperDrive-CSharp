@@ -186,7 +186,7 @@ public class StartGGTests
         return template;
     }
 
-    static StartGGClient NewClient(FakeHttp http, List<double>? slept = null) =>
+    internal static StartGGClient NewClient(FakeHttp http, List<double>? slept = null) =>
         new(http: new HttpClient(http), sleep: slept is null ? _ => { } : slept.Add);
 
     static StartGGDataProvider Provider(FakeContext context, Func<string?, JsonObject, object?> answer, string url = Event) =>
@@ -1091,11 +1091,10 @@ public class StartGGTests
     static string RequestKey(string url, string? operation, string? query, JsonNode? variables) =>
         $"{url} {operation} {Convert.ToHexStringLower(SHA1.HashData(Encoding.UTF8.GetBytes(query ?? "")))[..12]} {Canonical(variables)}";
 
-    [Fact]
-    public void RecordedEvent()
+    /// <summary>test/fixtures/startgg: start.gg's answers for a test event (recorded and
+    /// anonymized), as an HTTP handler; requests it has no answer for go in Misses.</summary>
+    internal static (FakeHttp Http, string Event, List<string> Misses, Dictionary<string, JsonNode?> Responses) Recorded()
     {
-        // test/fixtures/startgg: start.gg's answers for a test event (recorded and anonymized), and
-        // what Python's provider made of them
         var fixtures = Path.Combine(Repo.Root, "test", "fixtures", "startgg");
         using var gzip = new GZipStream(File.OpenRead(Path.Combine(fixtures, "test_event.json.gz")), CompressionMode.Decompress);
         var recording = JsonNode.Parse(gzip)!;
@@ -1116,8 +1115,17 @@ public class StartGGTests
                 else return FakeHttp.Response(200, Json.Serialize(response));
             return FakeHttp.Response(200, "{}");
         });
+        return (http, (string)recording["event"]!, misses, responses);
+    }
+
+    [Fact]
+    public void RecordedEvent()
+    {
+        // The recorded event, and what Python's provider made of it
+        var fixtures = Path.Combine(Repo.Root, "test", "fixtures", "startgg");
+        var (http, eventUrl, misses, responses) = Recorded();
         using var context = new FakeContext(FakeGames.StagesIn(responses.Values), loadCountries: false);
-        var provider = new StartGGDataProvider((string)recording["event"]!, context, NewClient(http));
+        var provider = new StartGGDataProvider(eventUrl, context, NewClient(http));
         var o = RunScenario(provider);
 
         Assert.Empty(misses);
