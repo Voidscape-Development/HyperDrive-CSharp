@@ -24,7 +24,8 @@ process:
 
 - `IWebActions`: one method per action of `ActionRegistry`, for the HTTP routes and socket.io
   events (`WebServerActions.py`).
-- `IDashboardActions`, `IReporting` and `IWiki`: the dashboard, set reporting and the guide.
+- `IDashboardActions` and `IReporting`: the dashboard and set reporting. The guide is
+  `HyperDrive.Core.Help.Wiki` (Markdig), shown in the program's language.
 - `IUiDispatcher`: runs the actions marked `Gui` on the UI thread, which will be Avalonia's
   `Dispatcher.UIThread`.
 - `PlayerDb`: the local player database (`user_data/players.db`), which `/admin` edits with

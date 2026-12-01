@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperDrive.Core;
+using HyperDrive.Core.Help;
 using HyperDrive.Core.Players;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -16,14 +17,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.OpenApi;
 
 namespace HyperDrive.Server;
-
-/// <summary>The in-app guide's pages (Wiki.py), as HTML.</summary>
-public interface IWiki
-{
-    /// <summary>A page by name ("home" for the first one), or null when there's none.</summary>
-    string? Page(string name);
-    string SearchPage(string query);
-}
 
 /// <summary>What the web server serves and runs: the program's folder (with layout/, assets/,
 /// stage_strike_app/build/, user_data/ and out/), its state and settings, the program's actions and

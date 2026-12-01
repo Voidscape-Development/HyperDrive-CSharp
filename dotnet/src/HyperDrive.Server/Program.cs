@@ -3,6 +3,8 @@
 // It serves the state in out/program_state.json and the files; the actions answer 501 NOT_MIGRATED
 // until the program behind them is migrated.
 using HyperDrive.Core;
+using HyperDrive.Core.Help;
+using HyperDrive.Core.Locale;
 using HyperDrive.Core.Players;
 using HyperDrive.Server;
 using Microsoft.Extensions.Logging;
@@ -17,9 +19,13 @@ var state = new StateManager(root, settings, log);
 state.Load();
 var players = new PlayerDb(root, settings, log);
 players.LoadDB();
+var locale = new LocaleService(root, settings, log);
+locale.Load();
+var wiki = new Wiki(root, log);
+wiki.Load(locale.ProgramLocale);
 
 await using var server = new HyperDriveServer(new ServerServices(root, state, settings,
     NotMigrated.Create<IWebActions>(), NotMigrated.Create<IDashboardActions>(),
-    NotMigrated.Create<IReporting>(), NotMigrated.Create<IWiki>(), new InlineDispatcher(), players));
+    NotMigrated.Create<IReporting>(), wiki, new InlineDispatcher(), players));
 await server.StartAsync();
 await server.App.WaitForShutdownAsync();

@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using HyperDrive.Core;
+using HyperDrive.Core.Help;
 using HyperDrive.Core.Players;
 using HyperDrive.Server;
 using Microsoft.AspNetCore.Builder;

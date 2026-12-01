@@ -3,4 +3,9 @@
     <ProjectReference Include="..\HyperDrive.Core\HyperDrive.Core.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
   </ItemGroup>
+  <PropertyGroup>
+    <!-- A single-file publish (build_dotnet.yml) carries SkiaSharp's and SQLite's native libraries
+         inside the executable, extracted on first run -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
 </Project>
