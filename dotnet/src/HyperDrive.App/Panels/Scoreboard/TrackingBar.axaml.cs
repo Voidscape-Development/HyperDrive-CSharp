@@ -64,4 +64,15 @@ public partial class TrackingBar : UserControl
     }
 
     public void HideNextSet() => Notice.IsVisible = false;
+
+    public string ReportText => Report.IsVisible ? ReportLabel.Text ?? "" : "";
+
+    /// <summary>What's being sent to start.gg for the set (GameReportController.Status), hidden when empty.</summary>
+    public void SetReportStatus(string text, Avalonia.Media.IBrush color)
+    {
+        ReportLabel.Text = text;
+        ReportLabel.Foreground = color;
+        ToolTip.SetTip(ReportLabel, text);
+        Report.IsVisible = text != "";
+    }
 }

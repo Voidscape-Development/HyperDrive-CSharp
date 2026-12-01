@@ -184,7 +184,12 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
         Tracker.Tooltip = GamesController.GameTooltip;
         Tracker.TeamName = GamesController.TeamName;
         Tracker.WinnerPicked += GamesController.SetWinner;
-        Tracker.GameClicked += index => Tracker.WinnerMenu(index).Open(Tracker);
+        Tracker.GameClicked += index => OpenGame(index);
+        GamesButton.Click += (_, _) => OpenGames();
+        GamesController.SetReported += id => SetOver(id);
+        GamesController.StatusChanged += UpdateReportStatus;
+        GamesController.Confirm = Confirm;
+        GamesController.Tell = Tell;
         UpdateGamesTracker();
 
         // Following a set, a stream or a station
@@ -249,6 +254,7 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
         _app.Media.Changed -= MediaChanged;
         _lists.Changed -= ListChanged;
         foreach (var card in Players) card.Detach();
+        GamesController.Dispose();
     }
 
     static void OnEdited(Control field, Action done)
@@ -611,6 +617,57 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
         Tracker.SetGames(Games.Games, Games.CurrentGameIndex());
     }
 
+    // =====================================================
+    // GAMES POP-UPS AND REPORTING
+    // =====================================================
+    Flyout? _gamesFlyout;
+
+    /// <summary>The games pop-up open (GamePopup or GamesSheetPopup), if any.</summary>
+    public GamesPopupBase? GamesPopup { get; private set; }
+
+    void ShowGamesPopup(Control anchor, GamesPopupBase popup)
+    {
+        _gamesFlyout?.Hide();
+        GamesPopup = popup;
+        _gamesFlyout = GamesPopupBase.Show(anchor, popup);
+        _gamesFlyout.Closed += (_, _) =>
+        {
+            if (GamesPopup == popup) GamesPopup = null;
+        };
+    }
+
+    /// <summary>Every game of the set, under the Games button.</summary>
+    public void OpenGames() => ShowGamesPopup(GamesButton, new GamesSheetPopup(GamesController, _lists));
+
+    /// <summary>A game, under the games tracker.</summary>
+    public void OpenGame(int index) => ShowGamesPopup(Tracker, new GamePopup(GamesController, _lists, index, _app.Games.StageItems));
+
+    /// <summary>What's being sent to start.gg, in the tracking bar and on the Games button.</summary>
+    void UpdateReportStatus()
+    {
+        var (text, kind) = GamesController.Reporting ? GamesController.Status() : ("", ScoreboardGames.StatusKindNone);
+        Tracking.SetReportStatus(text, GamesPopupBase.StatusBrush(kind));
+        ToolTip.SetTip(GamesButton, text != "" ? text : Tr.App("Who won each game of the set and with which characters, and reporting it"));
+    }
+
+    async Task Tell(string title, string text)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner) return;
+        var window = new Window
+        {
+            Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, MaxWidth = 520,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        };
+        var ok = new Button { Content = Tr.App("OK"), IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
+        ok.Click += (_, _) => window.Close();
+        window.Content = new StackPanel
+        {
+            Margin = new Thickness(16), Spacing = 12,
+            Children = { new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, ok },
+        };
+        await window.ShowDialog(owner);
+    }
+
     async Task<bool> Confirm(string title, string text)
     {
         if (TopLevel.GetTopLevel(this) is not Window owner) return true;
@@ -912,7 +969,7 @@ public partial class ScoreboardView : UserControl, IScoreboard, IStationScoreboa
         if (data is not { Count: > 0 } || data["id"] is null || !Py.SameText(data["id"], LastSetSelected)) return;
         TrackedSet = data;
         RefreshTrackingBar();
-        if (ScoreboardGames.HoldProviderResults())
+        if (GamesController.HoldProviderResults())
         {
             data = data.DeepClone().AsObject();
             data.Remove("team1score");

@@ -22,6 +22,10 @@
         <TextBlock x:Name="NextName" Grid.Row="1" Classes="muted" Text="{app:Tr Next}" Margin="0,0,8,0" />
         <TextBlock x:Name="NextLabel" Grid.Row="1" Grid.Column="1" TextTrimming="CharacterEllipsis" />
       </Grid>
+      <StackPanel x:Name="Report" Orientation="Horizontal" Spacing="6" IsVisible="False">
+        <theming:Icon Kind="startgg" />
+        <TextBlock x:Name="ReportLabel" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      </StackPanel>
       <DockPanel x:Name="Notice" IsVisible="False">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
           <Button x:Name="LoadNowButton" Classes="chip" Content="{app:Tr 'Load now'}" />
