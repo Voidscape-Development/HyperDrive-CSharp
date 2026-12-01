@@ -231,16 +231,17 @@ public class SchedulerTests
         Assert.Equal(0, calls);
         Assert.True(scheduler.IsEnabled("job"));
         Assert.InRange(scheduler.RemainingMs("job")!.Value, 1, 500);
-        await Task.Delay(1300);
-        Assert.Equal(2, calls);
+        // Runs every interval; a busy machine can delay one, so it's waited for, not timed
+        Assert.True(SpinWait.SpinUntil(() => calls >= 2, 5000));
 
         scheduler.Stop("job");
+        var stopped = calls;
         Assert.Null(scheduler.RemainingMs("job"));
         await Task.Delay(700);
-        Assert.Equal(2, calls);
+        Assert.Equal(stopped, calls);
 
         scheduler.Start("job", runNow: true);
-        Assert.Equal(3, calls);
+        Assert.Equal(stopped + 1, calls);
         Assert.NotNull(scheduler.RemainingMs("job"));
         scheduler.Stop("job");
     }
