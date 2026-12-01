@@ -4,6 +4,12 @@
   <Style Selector="TextBlock.muted">
     <Setter Property="Foreground" Value="{DynamicResource HdMuted}" />
   </Style>
+  <Style Selector="TextBox">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="NumericUpDown">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
   <Style Selector="Border.commandBar">
     <Setter Property="Background" Value="{DynamicResource HdSurface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
