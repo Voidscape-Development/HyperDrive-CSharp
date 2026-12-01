@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HyperDrive.App/HyperDrive.App.csproj" />
+    <Project Path="src/HyperDrive.Core/HyperDrive.Core.csproj" />
+    <Project Path="src/HyperDrive.Server/HyperDrive.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HyperDrive.App.Tests/HyperDrive.App.Tests.csproj" />
+    <Project Path="tests/HyperDrive.Tests/HyperDrive.Tests.csproj" />
+  </Folder>
+</Solution>

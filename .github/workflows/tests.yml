@@ -60,3 +60,18 @@ jobs:
       # fixture (test/fixtures/state_protocol.json). No dependencies.
       - name: Run the state protocol's fixture
         run: node --test test/state_client.test.cjs
+
+  dotnet:
+    name: C# tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The C# migration (dotnet/): the state core and the web server, against
+      # the same route and event list as the Python server (test/fixtures)
+      - name: Run tests
+        run: dotnet test dotnet/HyperDrive.slnx

@@ -1,0 +1,125 @@
+<!-- A scoreboard (ScoreboardWidget.py, ScoreboardTeam.ui, ScoreboardScore.ui): its two teams, the
+     score column between them, and loading sets from the tournament under them -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App" xmlns:theming="using:HyperDrive.App.Theming"
+             xmlns:sb="using:HyperDrive.App.Panels.Scoreboard"
+             x:Class="HyperDrive.App.Panels.Scoreboard.ScoreboardView">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="8" Spacing="8">
+      <!-- How many players and characters, and what the player cards show -->
+      <DockPanel>
+        <Button x:Name="EyeButton" DockPanel.Dock="Right" Classes="bar" ToolTip.Tip="{app:Tr 'What the player cards show'}">
+          <theming:Icon Kind="eye" />
+        </Button>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{app:Tr 'Characters per player'}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="CharNumber" Minimum="0" Maximum="99" Increment="1" FormatString="0" Width="110" Value="1" />
+          <TextBlock Text="{app:Tr 'Players per team'}" VerticalAlignment="Center" Margin="12,0,0,0" />
+          <NumericUpDown x:Name="PlayerNumber" Minimum="0" Maximum="99" Increment="1" FormatString="0" Width="110" Value="1" />
+        </StackPanel>
+      </DockPanel>
+
+      <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="8">
+        <!-- Team 1 -->
+        <StackPanel Spacing="6">
+          <DockPanel>
+            <Button x:Name="ColorButton1" DockPanel.Dock="Left" Padding="4" Margin="0,0,6,0" ToolTip.Tip="{app:Tr 'Team color'}">
+              <Border x:Name="Swatch1" Width="22" Height="22" CornerRadius="4" />
+            </Button>
+            <CheckBox x:Name="Losers1" DockPanel.Dock="Right" Content="{app:Tr LOSERS, Context=Form}" Margin="6,0,0,0" />
+            <Panel VerticalAlignment="Center">
+              <TextBlock x:Name="TeamLabel1" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" />
+              <TextBox x:Name="TeamName1" PlaceholderText="{app:Tr 'Team Name', Context=Form}" IsVisible="False" />
+            </Panel>
+          </DockPanel>
+          <StackPanel x:Name="Team1Players" Spacing="6" />
+        </StackPanel>
+
+        <!-- The score -->
+        <Border Grid.Column="1" Classes="card" Width="230" VerticalAlignment="Top">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="muted" FontSize="11" Text="{app:Tr PHASE, Context=Form}" />
+            <ComboBox x:Name="Phase" IsEditable="True" HorizontalAlignment="Stretch" MaxDropDownHeight="400"
+                      PlaceholderText="{app:Tr 'Pool A, Bracket, Top 8, etc', Context=Form}" />
+            <TextBlock Classes="muted" FontSize="11" Text="{app:Tr MATCH, Context=Form}" />
+            <ComboBox x:Name="Match" IsEditable="True" HorizontalAlignment="Stretch" MaxDropDownHeight="400"
+                      PlaceholderText="{app:Tr 'Winners Finals, Losers Semis, etc', Context=Form}" />
+            <DockPanel>
+              <TextBlock Classes="muted" FontSize="11" Text="{app:Tr 'BEST OF', Context=Form}" VerticalAlignment="Center" />
+              <NumericUpDown x:Name="BestOf" Minimum="0" Maximum="99" Increment="1" FormatString="0" Width="110" HorizontalAlignment="Right" />
+            </DockPanel>
+            <TextBlock Classes="muted" FontSize="11" Text="{app:Tr SCORE, Context=Form}" HorizontalAlignment="Center" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+              <NumericUpDown x:Name="ScoreLeft" Minimum="0" Maximum="99" Increment="1" FormatString="0" FontSize="20" FontWeight="Bold" />
+              <NumericUpDown x:Name="ScoreRight" Grid.Column="1" Minimum="0" Maximum="99" Increment="1" FormatString="0" FontSize="20" FontWeight="Bold" />
+            </Grid>
+            <sb:GamesTracker x:Name="Tracker" Margin="0,2" />
+            <Button x:Name="GamesButton" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="{app:Tr 'Who won each game of the set and with which characters, and reporting it'}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="list" />
+                <TextBlock Text="{app:Tr Games}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="ResetScoreButton" HorizontalAlignment="Stretch">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="undo" />
+                <TextBlock Text="{app:Tr 'RESET SCORE', Context=Form}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="SwapButton" HorizontalAlignment="Stretch">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="swap" />
+                <TextBlock Text="{app:Tr 'SWAP TEAMS', Context=Form}" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="ClearAllButton" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="{app:Tr 'Clear the players, scores, phase and match, and unlink the loaded set'}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="cancel" />
+                <TextBlock Text="{app:Tr 'CLEAR ALL', Context=Form}" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+
+        <!-- Team 2 -->
+        <StackPanel Grid.Column="2" Spacing="6">
+          <DockPanel>
+            <Button x:Name="ColorButton2" DockPanel.Dock="Left" Padding="4" Margin="0,0,6,0" ToolTip.Tip="{app:Tr 'Team color'}">
+              <Border x:Name="Swatch2" Width="22" Height="22" CornerRadius="4" />
+            </Button>
+            <CheckBox x:Name="Losers2" DockPanel.Dock="Right" Content="{app:Tr LOSERS, Context=Form}" Margin="6,0,0,0" />
+            <Panel VerticalAlignment="Center">
+              <TextBlock x:Name="TeamLabel2" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" />
+              <TextBox x:Name="TeamName2" PlaceholderText="{app:Tr 'Team Name', Context=Form}" IsVisible="False" />
+            </Panel>
+          </DockPanel>
+          <StackPanel x:Name="Team2Players" Spacing="6" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Following a set, a stream or a station -->
+      <sb:TrackingBar x:Name="Tracking" IsVisible="False" />
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+        <Button x:Name="SelectSetButton" HorizontalAlignment="Stretch" IsEnabled="False">
+          <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+            <theming:Icon Kind="list" />
+            <TextBlock Text="{app:Tr 'Load a set...'}" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="StationButton" Grid.Column="1" HorizontalAlignment="Stretch" IsEnabled="False">
+          <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+            <theming:Icon Kind="station" />
+            <TextBlock Text="{app:Tr 'Track a stream or station...'}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+      <WrapPanel>
+        <TextBlock x:Name="RemoteText" Classes="muted" VerticalAlignment="Center" />
+        <HyperlinkButton x:Name="RemoteLink" Padding="4,0" />
+        <TextBlock x:Name="RemoteTextAfter" Classes="muted" VerticalAlignment="Center" />
+      </WrapPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

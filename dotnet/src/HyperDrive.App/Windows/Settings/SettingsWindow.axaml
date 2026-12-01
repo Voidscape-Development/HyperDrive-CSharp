@@ -1,0 +1,111 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:HyperDrive.App"
+        xmlns:theming="using:HyperDrive.App.Theming"
+        xmlns:settings="using:HyperDrive.App.Windows.Settings"
+        x:Class="HyperDrive.App.Windows.Settings.SettingsWindow"
+        Title="{app:Tr Settings, Context=Settings}" Width="1080" Height="680" MinWidth="640" MinHeight="400"
+        Background="{DynamicResource HdWindow}" Foreground="{DynamicResource HdText}"
+        FontFamily="{DynamicResource HdFont}" WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector=":is(Border).settingsGroup">
+      <Setter Property="Background" Value="{DynamicResource HdSurface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    </Style>
+    <Style Selector="Border.settingsSeparator">
+      <Setter Property="Background" Value="{DynamicResource HdBorder}" />
+      <Setter Property="Margin" Value="12,0" />
+    </Style>
+    <Style Selector=":is(Border).settingRow">
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.3" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(Border).settingRow.highlight">
+      <Setter Property="Background" Value="{DynamicResource HdAccentSoft}" />
+    </Style>
+    <Style Selector=":is(Border).settingRow:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="TextBlock.settingsDescription">
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.settingsPageTitle">
+      <Setter Property="FontSize" Value="20" />
+    </Style>
+    <Style Selector="TextBlock.settingsBadge">
+      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource HdAccentText}" />
+    </Style>
+    <Style Selector=":is(Border).settingsBanner">
+      <Setter Property="Background" Value="{DynamicResource HdInfoSoft}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdInfo}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    </Style>
+    <Style Selector="Button.themeCard">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.themeCard:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem.heading">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource HdMuted}" />
+      <Setter Property="Padding" Value="12,10,12,2" />
+    </Style>
+    <Style Selector="TabControl TabItem">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="MinHeight" Value="36" />
+    </Style>
+    <Style Selector="ListBox.settingsNav">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.settingsNav ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HdAccentSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource HdText}" />
+    </Style>
+    <Style Selector="ListBox.settingsNav ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HdAccentSoft}" />
+    </Style>
+    <Style Selector="Button.swatch">
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.swatch.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource HdText}" />
+    </Style>
+    <Style Selector="Button.swatch.selected:pointerover /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource HdText}" />
+    </Style>
+  </Window.Styles>
+  <LayoutTransformControl x:Name="Scaled">
+    <Grid ColumnDefinitions="248,*">
+      <Border Background="{DynamicResource HdSurface}" BorderBrush="{DynamicResource HdBorder}" BorderThickness="0,0,1,0" Padding="10,12">
+        <DockPanel>
+          <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Margin="0,0,0,8" PlaceholderText="{app:Tr 'Search settings', Context=settings}">
+            <TextBox.InnerLeftContent>
+              <theming:Icon Kind="search" Margin="8,0,0,0" TextElement.Foreground="{DynamicResource HdMuted}" />
+            </TextBox.InnerLeftContent>
+          </TextBox>
+          <Panel>
+            <ListBox x:Name="Nav" Classes="settingsNav" />
+            <ListBox x:Name="Results" Classes="settingsNav" IsVisible="False" />
+          </Panel>
+        </DockPanel>
+      </Border>
+      <DockPanel Grid.Column="1">
+        <Border x:Name="BannerBox" DockPanel.Dock="Top" Padding="24,14,24,0" IsVisible="False" />
+        <ContentControl x:Name="PageHost" />
+      </DockPanel>
+    </Grid>
+  </LayoutTransformControl>
+</Window>

@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.DisplayControlsView">
+  <DockPanel Margin="8">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+      <Button Name="ShowAll" Content="{app:Tr Show all}" />
+      <Button Name="HideAll" Content="{app:Tr Hide all}" />
+      <Button Name="RefreshFolders" ToolTip.Tip="{app:Tr Look for new layout folders}">
+        <theming:Icon Kind="refresh" />
+      </Button>
+    </StackPanel>
+    <TextBox Name="Filter" DockPanel.Dock="Top" PlaceholderText="{app:Tr Filter}" Margin="0,0,0,6" />
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+      <TextBox Name="GroupName" PlaceholderText="{app:Tr New group}" />
+      <Button Name="AddGroup" Grid.Column="1" Margin="6,0,0,0" Content="{app:Tr Add group}" />
+    </Grid>
+    <Border Classes="card" Padding="6">
+      <ScrollViewer ToolTip.Tip="{app:Tr Checked layouts are shown. Right click to copy links for a Stream Deck.}">
+        <StackPanel Spacing="2">
+          <TextBlock Name="GroupsHeader" Classes="cardTitle" Text="{app:Tr Groups}" />
+          <StackPanel Name="Groups" Margin="12,0,0,8" />
+          <TextBlock Name="FoldersHeader" Classes="cardTitle" Text="{app:Tr Layouts}" />
+          <StackPanel Name="Folders" Margin="12,0,0,0" />
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </DockPanel>
+</UserControl>

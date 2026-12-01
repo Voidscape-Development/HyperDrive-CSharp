@@ -1,0 +1,26 @@
+<!-- Picking a stream or station whose sets a scoreboard follows (SelectStationWindow.py, a first version) -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:HyperDrive.App"
+        x:Class="HyperDrive.App.Panels.Scoreboard.SelectStationWindow"
+        Title="{app:Tr 'Track a stream or station'}" Width="520" Height="520" MinWidth="360" MinHeight="300"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource HdWindow}" Foreground="{DynamicResource HdText}" FontFamily="{DynamicResource HdFont}">
+  <DockPanel Margin="12">
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+      <TextBlock Text="{app:Tr 'Track a stream or station'}" FontSize="18" FontWeight="SemiBold" />
+      <TextBox x:Name="SearchBar" PlaceholderText="{app:Tr Search}" />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
+      <CheckBox x:Name="WaitForNext" Content="{app:Tr 'Start from the next set'}"
+                ToolTip.Tip="{app:Tr 'The set on it now stays off the scoreboard: the next one loads'}" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button x:Name="CancelButton" Content="{app:Tr Cancel}" IsCancel="True" />
+        <Button x:Name="TrackButton" Classes="accent" Content="{app:Tr Track}" IsDefault="True" IsEnabled="False" />
+      </StackPanel>
+    </StackPanel>
+    <Panel>
+      <ListBox x:Name="StationList" />
+      <TextBlock x:Name="EmptyLabel" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Panel>
+  </DockPanel>
+</Window>

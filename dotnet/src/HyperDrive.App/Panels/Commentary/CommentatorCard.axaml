@@ -1,0 +1,91 @@
+<!-- A commentator's card (ScoreboardPlayer.ui, as the commentary panel uses it): sponsor and tag,
+     real name, pronouns, Twitter, location, seed, birthday, characters and a free text, with
+     saving them to the player database. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             xmlns:controls="using:HyperDrive.App.Controls"
+             x:Class="HyperDrive.App.Panels.Commentary.CommentatorCard">
+  <Border Classes="card">
+    <StackPanel Spacing="8">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+          <Button x:Name="MoveUpButton" Classes="flat" ToolTip.Tip="{app:Tr 'Move up'}">
+            <theming:Icon Kind="arrow_up" Width="14" Height="14" />
+          </Button>
+          <Button x:Name="MoveDownButton" Classes="flat" ToolTip.Tip="{app:Tr 'Move down'}">
+            <theming:Icon Kind="arrow_down" Width="14" Height="14" />
+          </Button>
+        </StackPanel>
+        <Border x:Name="Grip" DockPanel.Dock="Left" Background="Transparent" Cursor="SizeAll" Padding="2,0,6,0"
+                VerticalAlignment="Center" ToolTip.Tip="{app:Tr 'Drag to move'}">
+          <theming:Icon Kind="grip" />
+        </Border>
+        <Button x:Name="DetailsButton" DockPanel.Dock="Left" Classes="flat" Margin="0,0,6,0">
+          <theming:Icon x:Name="DetailsIcon" Kind="arrow_down" Width="14" Height="14" />
+        </Button>
+        <TextBlock x:Name="Title" Classes="cardTitle" Margin="0" VerticalAlignment="Center" />
+      </DockPanel>
+
+      <Grid Classes="fields" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10">
+        <TextBlock Classes="field" Text="{app:Tr 'SPONSOR/TAG', Context=GroupBox}" />
+        <Grid Grid.Column="1" ColumnDefinitions="2*,5*" ColumnSpacing="6">
+          <TextBox x:Name="TeamBox" PlaceholderText="{app:Tr Sponsor, Context=Form}" />
+          <AutoCompleteBox x:Name="NameBox" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="1" PlaceholderText="{app:Tr GamerTag, Context=Form}" />
+        </Grid>
+
+        <TextBlock x:Name="RealNameLabel" Grid.Row="1" Classes="field" Text="{app:Tr 'REAL NAME', Context=GroupBox}" />
+        <Grid x:Name="RealNameRow" Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="6">
+          <TextBox x:Name="RealNameBox" PlaceholderText="{app:Tr 'Real Name', Context=Form}" />
+          <AutoCompleteBox x:Name="PronounBox" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="{app:Tr Pronouns, Context=Form}" />
+        </Grid>
+
+        <TextBlock x:Name="TwitterLabel" Grid.Row="2" Classes="field" Text="{app:Tr TWITTER, Context=Form}" />
+        <DockPanel Grid.Row="2" Grid.Column="1">
+          <controls:SocialsButton x:Name="SocialsButton" DockPanel.Dock="Right" Margin="6,0,0,0" />
+          <TextBox x:Name="TwitterBox" PlaceholderText="{app:Tr 'Handle Only', Context=Form}" />
+        </DockPanel>
+
+        <TextBlock x:Name="LocationLabel" Grid.Row="3" Classes="field" Text="{app:Tr LOCATION, Context=Form}" />
+        <Grid x:Name="LocationRow" Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="6">
+          <ComboBox x:Name="CountryBox" HorizontalAlignment="Stretch" IsTextSearchEnabled="True" PlaceholderText="{app:Tr Country, Context=Form}" />
+          <ComboBox x:Name="StateBox" Grid.Column="1" HorizontalAlignment="Stretch" IsTextSearchEnabled="True" PlaceholderText="{app:Tr Region, Context=Form}" />
+        </Grid>
+
+        <TextBlock x:Name="SeedLabel" Grid.Row="4" Classes="field" Text="{app:Tr SEED, Context=Form}" />
+        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+          <NumericUpDown x:Name="SeedBox" Minimum="0" Maximum="99999" Increment="1" FormatString="0" Width="130" />
+          <CheckBox x:Name="BirthdayBox" Content="{app:Tr 'Birthday?', Context=Form}" />
+        </StackPanel>
+
+        <TextBlock x:Name="CharactersLabel" Grid.Row="5" Classes="field" Text="{app:Tr CHARACTERS, Context=Form}" VerticalAlignment="Top" Margin="0,6,0,0" />
+        <StackPanel x:Name="CharacterRows" Grid.Row="5" Grid.Column="1" Spacing="4" />
+
+        <TextBox x:Name="CustomBox" Grid.Row="6" Grid.ColumnSpan="2" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="100" MinHeight="48"
+                 PlaceholderText="{app:Tr 'Additional information'}" />
+      </Grid>
+
+      <StackPanel x:Name="BottomButtons" Orientation="Horizontal" Spacing="4">
+        <Button x:Name="SaveButton">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <theming:Icon Kind="save" />
+            <TextBlock x:Name="SaveText" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="MediaButton" ToolTip.Tip="{app:Tr 'Avatar, sponsor logos and custom data of this player'}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <theming:Icon Kind="person" />
+            <TextBlock Text="{app:Tr Media...}" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="ClearButton">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <theming:Icon Kind="undo" />
+            <TextBlock Text="{app:Tr Clear}" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -1,0 +1,43 @@
+<!-- HyperDrive's own styles on top of Fluent (Theme.py's style sheet): the command bar, chips,
+     muted text, cards. Colors come from the Hd* brushes Theme.Apply sets. -->
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource HdMuted}" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="NumericUpDown">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.commandBar">
+    <Setter Property="Background" Value="{DynamicResource HdSurface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="8,6" />
+  </Style>
+  <Style Selector="Button.bar">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.bar:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HdRaisedHover}" />
+  </Style>
+  <Style Selector="Button.chip">
+    <Setter Property="Background" Value="{DynamicResource HdRaised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="10,3" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource HdSurface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    <Setter Property="Padding" Value="10" />
+  </Style>
+  <Style Selector="TextBlock.cardTitle">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+  </Style>
+</Styles>

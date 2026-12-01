@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.StreamQueueView">
+  <UserControl.Styles>
+    <Style Selector="TabControl#Tabs > TabItem">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="Padding" Value="10,2" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel Margin="8">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto" Margin="0,0,0,6">
+      <Button Name="RefreshButton" ToolTip.Tip="{app:Tr Update the queues now}">
+        <theming:Icon Kind="refresh" />
+      </Button>
+      <CheckBox Name="AutoRefresh" Grid.Column="1" Margin="8,0,4,0" Content="{app:Tr Update every}" />
+      <NumericUpDown Name="Interval" Grid.Column="2" Minimum="5" Maximum="600" Increment="1" FormatString="0" Width="120" VerticalContentAlignment="Center" />
+      <TextBlock Name="Status" Grid.Column="3" Classes="muted" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <TextBlock Grid.Column="4" Text="{app:Tr After a set}" VerticalAlignment="Center" Margin="0,0,6,0" />
+      <ComboBox Name="AfterSet" Grid.Column="5" MinWidth="180" />
+      <Button Name="OptionsButton" Grid.Column="6" Margin="6,0,0,0">
+        <theming:Icon Kind="settings" />
+      </Button>
+      <Button Name="AddStreamButton" Grid.Column="7" Margin="6,0,0,0" ToolTip.Tip="{app:Tr Add a stream by hand}">
+        <theming:Icon Kind="plus" />
+      </Button>
+    </Grid>
+    <Panel>
+      <TabControl Name="Tabs" />
+      <TextBlock Name="Empty" Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" />
+    </Panel>
+  </DockPanel>
+</UserControl>

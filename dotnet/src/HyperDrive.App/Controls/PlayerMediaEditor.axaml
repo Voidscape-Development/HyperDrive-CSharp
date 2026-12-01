@@ -1,0 +1,82 @@
+<!-- A person's avatar, sponsor logos and custom data (PlayerMediaTabs.py's PlayerMediaTab, its right side) -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App" xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Controls.PlayerMediaEditor">
+  <StackPanel Spacing="10">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+      <TextBlock Text="{app:Tr Sponsor}" VerticalAlignment="Center" />
+      <TextBox x:Name="SponsorBox" Grid.Column="1" />
+      <TextBlock Grid.Row="1" Text="{app:Tr Tag}" VerticalAlignment="Center" />
+      <TextBox x:Name="TagBox" Grid.Row="1" Grid.Column="1" />
+    </Grid>
+
+    <Border Classes="card">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="cardTitle" Text="{app:Tr Avatar}" />
+        <DockPanel>
+          <Panel x:Name="AvatarHolder" DockPanel.Dock="Left" Margin="0,0,10,0" />
+          <StackPanel Spacing="8">
+            <SelectableTextBlock x:Name="AvatarLabel" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button x:Name="AvatarChooseButton" Content="{app:Tr 'Choose image...'}" />
+              <Button x:Name="AvatarRemoveButton">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <theming:Icon Kind="cancel" />
+                  <TextBlock Text="{app:Tr Remove}" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="cardTitle" Text="{app:Tr 'Sponsor logos'}" />
+        <WrapPanel x:Name="SponsorLogos" />
+        <TextBlock x:Name="SponsorLabel" TextWrapping="Wrap" />
+        <Button x:Name="SponsorAddButton" HorizontalAlignment="Left" />
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="cardTitle" Text="{app:Tr 'Custom data'}" />
+        <TextBlock x:Name="CustomLabel" TextWrapping="Wrap" />
+        <Border BorderBrush="{DynamicResource HdBorder}" BorderThickness="1" CornerRadius="4" MinHeight="90" MaxHeight="150">
+          <ListBox x:Name="FileList" Background="Transparent" />
+        </Border>
+        <WrapPanel>
+          <Button x:Name="NewTextButton" Content="{app:Tr 'New text...'}" Margin="0,0,6,6" />
+          <Button x:Name="AddFilesButton" Content="{app:Tr 'Add files...'}" Margin="0,0,6,6" />
+          <Button x:Name="RenameButton" Content="{app:Tr 'Rename...'}" Margin="0,0,6,6" />
+          <Button x:Name="DeleteButton" Margin="0,0,6,6">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="cancel" />
+              <TextBlock Text="{app:Tr Delete}" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="OpenFolderButton" Content="{app:Tr 'Open folder'}" Margin="0,0,6,6" />
+        </WrapPanel>
+        <!-- The selected file: its text to edit, or a preview -->
+        <TextBlock x:Name="EditorEmpty" Classes="muted" TextWrapping="Wrap"
+                   Text="{app:Tr 'Each file reaches the layouts by its name, e.g. bio.txt as custom.bio. Drop files on the list to add them.'}" />
+        <DockPanel x:Name="TextPage" IsVisible="False">
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+            <Button x:Name="TextSaveButton" DockPanel.Dock="Right">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <theming:Icon Kind="save" />
+                <TextBlock Text="{app:Tr Save}" />
+              </StackPanel>
+            </Button>
+            <TextBlock x:Name="TextStatus" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </DockPanel>
+          <TextBox x:Name="TextEdit" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" MaxHeight="320" FontFamily="monospace" />
+        </DockPanel>
+        <Panel x:Name="PreviewHolder" IsVisible="False" HorizontalAlignment="Left" />
+        <SelectableTextBlock x:Name="FileInfo" TextWrapping="Wrap" IsVisible="False" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

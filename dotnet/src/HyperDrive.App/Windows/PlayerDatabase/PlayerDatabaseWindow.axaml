@@ -1,0 +1,54 @@
+<!-- The player database window (PlayerDBWindow.py): players, seeds, player media, sponsor and team logos -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:HyperDrive.App" xmlns:theming="using:HyperDrive.App.Theming"
+        x:Class="HyperDrive.App.Windows.PlayerDatabase.PlayerDatabaseWindow"
+        Title="{app:Tr 'Player Database'}" Width="1100" Height="650" MinWidth="700" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource HdWindow}" Foreground="{DynamicResource HdText}" FontFamily="{DynamicResource HdFont}">
+  <TabControl x:Name="Tabs" Padding="0">
+    <TabControl.Resources>
+      <x:Double x:Key="TabItemHeaderFontSize">15</x:Double>
+      <x:Double x:Key="TabItemMinHeight">40</x:Double>
+    </TabControl.Resources>
+    <TabItem x:Name="PlayersItem">
+      <TabItem.Header>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <theming:Icon Kind="people" />
+          <TextBlock Text="{app:Tr Players}" />
+        </StackPanel>
+      </TabItem.Header>
+    </TabItem>
+    <TabItem x:Name="SeedsItem">
+      <TabItem.Header>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <theming:Icon Kind="list" />
+          <TextBlock Text="{app:Tr Seeds}" />
+        </StackPanel>
+      </TabItem.Header>
+    </TabItem>
+    <TabItem x:Name="MediaItem">
+      <TabItem.Header>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <theming:Icon Kind="person" />
+          <TextBlock Text="{app:Tr 'Player media'}" />
+        </StackPanel>
+      </TabItem.Header>
+    </TabItem>
+    <TabItem x:Name="SponsorLogosItem">
+      <TabItem.Header>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <theming:Icon Kind="eye" />
+          <TextBlock Text="{app:Tr 'Sponsor logos'}" />
+        </StackPanel>
+      </TabItem.Header>
+    </TabItem>
+    <TabItem x:Name="TeamLogosItem">
+      <TabItem.Header>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <theming:Icon Kind="people" />
+          <TextBlock Text="{app:Tr 'Team logos'}" />
+        </StackPanel>
+      </TabItem.Header>
+    </TabItem>
+  </TabControl>
+</Window>

@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.StreamQueueTab">
+  <UserControl.Styles>
+    <Style Selector="ListBox#Sets ListBoxItem">
+      <Setter Property="Padding" Value="8,5" />
+    </Style>
+    <Style Selector="Grid.row TextBlock">
+      <Setter Property="Margin" Value="0,0,14,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel Margin="0,8,0,0">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+      <TextBlock Text="{app:Tr Scoreboard}" VerticalAlignment="Center" />
+      <ComboBox Name="ScoreboardSelect" MinWidth="160" />
+      <Button Name="LoadNextButton">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <theming:Icon Kind="list" />
+          <TextBlock Text="{app:Tr Load next set}" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto" Margin="0,8,0,0">
+      <Button Name="LoadButton" Content="{app:Tr Load into scoreboard}" Classes="accent" />
+      <Button Name="UpButton" Grid.Column="1" Margin="6,0,0,0" ToolTip.Tip="{app:Tr Move up}">
+        <theming:Icon Kind="arrow_up" />
+      </Button>
+      <Button Name="DownButton" Grid.Column="2" Margin="6,0,0,0" ToolTip.Tip="{app:Tr Move down}">
+        <theming:Icon Kind="arrow_down" />
+      </Button>
+      <Button Name="RemoveButton" Grid.Column="3" Margin="6,0,0,0" Content="{app:Tr Remove}" />
+      <Button Name="AddButton" Grid.Column="5" Margin="6,0,0,0" Content="{app:Tr Add set...}" />
+      <Button Name="AddCustomButton" Grid.Column="6" Margin="6,0,0,0" Content="{app:Tr Add custom...}" />
+      <Button Name="ResetButton" Grid.Column="7" Margin="6,0,0,0" Content="{app:Tr Reset}" />
+    </Grid>
+    <Border Classes="card" Padding="0">
+      <DockPanel Name="Table" Grid.IsSharedSizeScope="True">
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource HdBorder}" BorderThickness="0,0,0,1" Padding="8,6">
+          <Grid Name="Header" Classes="row" />
+        </Border>
+        <ListBox Name="Sets" Background="Transparent" SelectionMode="Single" />
+      </DockPanel>
+    </Border>
+  </DockPanel>
+</UserControl>

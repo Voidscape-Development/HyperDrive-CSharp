@@ -1,0 +1,53 @@
+<!-- The seed editor (PlayerDBWindow.py's SeedsTab) -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App" xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Windows.PlayerDatabase.SeedsTab">
+  <DockPanel Margin="12">
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+      <TextBlock TextWrapping="Wrap"
+                 Text="{app:Tr 'Seeds come with the entrants when an event is loaded. Seeds set here replace them on the scoreboards, and are kept until a different event is loaded. With no event loaded, players can be seeded by hand.'}" />
+      <!-- Seed a player that may not be in the list yet -->
+      <Grid ColumnDefinitions="3*,*,Auto" ColumnSpacing="6">
+        <AutoCompleteBox x:Name="AddTag" FilterMode="Contains" MinimumPrefixLength="1" PlaceholderText="{app:Tr 'Player tag'}" />
+        <NumericUpDown x:Name="AddSeed" Grid.Column="1" Minimum="1" Maximum="100000" Value="1" Increment="1" FormatString="0" />
+        <Button x:Name="AddButton" Grid.Column="2">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <theming:Icon Kind="list" />
+            <TextBlock Text="{app:Tr 'Set seed'}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+      <DockPanel>
+        <CheckBox x:Name="OnlySeeded" DockPanel.Dock="Right" Margin="8,0,0,0" IsChecked="True" Content="{app:Tr 'Only seeded players'}" />
+        <TextBox x:Name="Search" PlaceholderText="{app:Tr 'Search players...'}" />
+      </DockPanel>
+    </StackPanel>
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+        <Button x:Name="ResetButton" ToolTip.Tip="{app:Tr 'Drop the seeds set by hand for the selected players'}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <theming:Icon Kind="undo" />
+            <TextBlock Text="{app:Tr 'Use imported seed'}" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="ClearButton">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <theming:Icon Kind="cancel" />
+            <TextBlock Text="{app:Tr 'Clear seeds set by hand'}" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock x:Name="CountLabel" VerticalAlignment="Center" />
+    </DockPanel>
+    <Border BorderBrush="{DynamicResource HdBorder}" BorderThickness="1" CornerRadius="4">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="12,6" ColumnDefinitions="280,140,*">
+          <TextBlock Classes="muted" FontWeight="SemiBold" Text="{app:Tr Player}" />
+          <TextBlock Grid.Column="1" Classes="muted" FontWeight="SemiBold" Text="{app:Tr 'Imported seed'}" />
+          <TextBlock Grid.Column="2" Classes="muted" FontWeight="SemiBold" Text="{app:Tr Seed}" />
+        </Grid>
+        <ListBox x:Name="Table" SelectionMode="Multiple" Background="Transparent" />
+      </DockPanel>
+    </Border>
+  </DockPanel>
+</UserControl>

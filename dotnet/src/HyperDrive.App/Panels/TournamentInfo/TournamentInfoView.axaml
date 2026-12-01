@@ -1,0 +1,243 @@
+<!-- The Tournament Info tab (TournamentInfoWidget.py): a header saying where the fields came from,
+     the fields in cards, and a side column with a rough preview and what's sent to the layouts.
+     Fields are named after their key in tournamentInfo. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:panels="using:HyperDrive.App.Panels"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.TournamentInfoView">
+  <UserControl.Styles>
+    <Style Selector="Border.editedBadge">
+      <Setter Property="Background" Value="{DynamicResource HdAccent}" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,1" />
+    </Style>
+    <Style Selector="Border.editedBadge > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource HdOnAccent}" />
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource HdAccentText}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource HdAccentText}" />
+    </Style>
+    <Style Selector="TextBox.edited, NumericUpDown.edited, ComboBox.edited, CalendarDatePicker.edited">
+      <Setter Property="BorderBrush" Value="{DynamicResource HdAccent}" />
+    </Style>
+    <Style Selector="Border.tile">
+      <Setter Property="Background" Value="{DynamicResource HdRaised}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Border.tile.dragging">
+      <Setter Property="BorderBrush" Value="{DynamicResource HdAccent}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Border.chip">
+      <Setter Property="Background" Value="{DynamicResource HdAccent}" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,1" />
+    </Style>
+    <Style Selector="Border.chip > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource HdOnAccent}" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="StackPanel.form > Border.card">
+      <Setter Property="Padding" Value="16,14,16,16" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Where the fields come from -->
+    <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource HdRaised}" BorderThickness="0,0,0,1" Padding="16,10">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button x:Name="btClearInfo" Content="{app:Tr 'Clear all'}" />
+          <Button x:Name="btLoadInfoFromTournament" Classes="accent"
+                  ToolTip.Tip="{app:Tr 'Fill every field in from the tournament again, replacing your changes'}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="refresh" />
+              <TextBlock x:Name="LoadText" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="0,0,12,0" VerticalAlignment="Center" />
+        <StackPanel VerticalAlignment="Center" Spacing="1">
+          <TextBlock x:Name="HeaderTitle" FontWeight="SemiBold" />
+          <TextBlock x:Name="HeaderDetail" Classes="muted" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer>
+      <Grid x:Name="Body" Margin="16,14" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <StackPanel x:Name="Form" Classes="form" Spacing="12">
+          <!-- Identity -->
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="cardTitle" Text="{app:Tr Identity}" />
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Spacing="8" Margin="0,0,18,0">
+                  <Border x:Name="LogoTile" Classes="tile" Width="112" Height="112" DragDrop.AllowDrop="True">
+                    <Panel>
+                      <Image x:Name="Logo" Width="84" Height="84" />
+                      <theming:Icon x:Name="NoLogo" Kind="cancel" Width="32" Height="32" IsVisible="False" />
+                    </Panel>
+                  </Border>
+                  <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                    <Button x:Name="btLoadIconFile" ToolTip.Tip="{app:Tr 'Load local file'}"><theming:Icon Kind="upload" /></Button>
+                    <Button x:Name="btDownloadIcon" ToolTip.Tip="{app:Tr 'Download tournament icon'}"><theming:Icon Kind="download" /></Button>
+                    <Button x:Name="btClearIcon" ToolTip.Tip="{app:Tr 'Go back to the default icon'}"><theming:Icon Kind="undo" /></Button>
+                  </StackPanel>
+                  <TextBlock Classes="muted" Text="{app:Tr 'Drop an image here'}" HorizontalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Spacing="12">
+                  <panels:FieldBlock Label="{app:Tr 'Tournament Name'}" Keys="tournamentName">
+                    <TextBox x:Name="tournamentName" FontSize="17" FontWeight="Bold" />
+                  </panels:FieldBlock>
+                  <panels:FieldBlock Label="{app:Tr 'Event Name'}" Keys="eventName">
+                    <TextBox x:Name="eventName" />
+                  </panels:FieldBlock>
+                  <panels:FieldBlock Label="{app:Tr Tagline}" Keys="tagline">
+                    <TextBox x:Name="tagline" PlaceholderText="{app:Tr 'e.g. Top 8 · Sunday 6 PM'}"
+                             ToolTip.Tip="{app:Tr 'Your own text for the layouts, e.g. the stage of the event or a sponsor. Loading the tournament keeps it.'}" />
+                  </panels:FieldBlock>
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Details -->
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="cardTitle" Text="{app:Tr Details}" />
+              <Grid ColumnDefinitions="3*,14,2*" RowDefinitions="Auto,12,Auto,12,Auto,12,Auto">
+                <panels:FieldBlock Label="{app:Tr Dates}" Keys="startAt,endAt">
+                  <Grid ColumnDefinitions="*,Auto,*">
+                    <CalendarDatePicker x:Name="startAt" HorizontalAlignment="Stretch" />
+                    <TextBlock Grid.Column="1" Classes="muted" Text="{app:Tr to}" Margin="8,0" VerticalAlignment="Center" />
+                    <CalendarDatePicker x:Name="endAt" Grid.Column="2" HorizontalAlignment="Stretch" />
+                  </Grid>
+                </panels:FieldBlock>
+                <panels:FieldBlock Grid.Column="2" Label="{app:Tr Entrants}" Keys="numEntrants">
+                  <NumericUpDown x:Name="numEntrants" Minimum="0" Maximum="99999" FormatString="0" Increment="1" />
+                </panels:FieldBlock>
+                <panels:FieldBlock Grid.Row="2" Label="{app:Tr Location}" Keys="address">
+                  <TextBox x:Name="address">
+                    <TextBox.InnerLeftContent><theming:Icon Kind="location" Margin="8,0,0,0" /></TextBox.InnerLeftContent>
+                  </TextBox>
+                </panels:FieldBlock>
+                <panels:FieldBlock Grid.Row="2" Grid.Column="2" Label="{app:Tr 'City, State'}" Keys="cityState">
+                  <TextBox x:Name="cityState" PlaceholderText="{app:Tr 'e.g. Springfield, IL'}" />
+                </panels:FieldBlock>
+                <panels:FieldBlock Grid.Row="4" Label="{app:Tr 'In person or online'}" Keys="locationType">
+                  <ComboBox x:Name="locationType" HorizontalAlignment="Stretch" />
+                </panels:FieldBlock>
+                <panels:FieldBlock Grid.Row="4" Grid.Column="2" Label="{app:Tr Attendees}" Keys="numAttendees">
+                  <NumericUpDown x:Name="numAttendees" Minimum="0" Maximum="999999" FormatString="0" Increment="1"
+                                 ToolTip.Tip="{app:Tr 'Everyone at the tournament, in every event'}" />
+                </panels:FieldBlock>
+                <panels:FieldBlock Grid.Row="6" Label="{app:Tr 'Short Link'}" Keys="shortLink">
+                  <TextBox x:Name="shortLink">
+                    <TextBox.InnerRightContent>
+                      <Button x:Name="CopyLink" Classes="link" Margin="0,0,8,0" ToolTip.Tip="{app:Tr Copy}"><theming:Icon Kind="copy" /></Button>
+                    </TextBox.InnerRightContent>
+                  </TextBox>
+                </panels:FieldBlock>
+                <panels:FieldBlock Grid.Row="6" Grid.Column="2" Label="{app:Tr 'Time Zone'}" Keys="timezone">
+                  <AutoCompleteBox x:Name="timezone" PlaceholderText="America/New_York" FilterMode="ContainsOrdinal" />
+                </panels:FieldBlock>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- Social -->
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="cardTitle" Text="{app:Tr Social}" />
+              <Grid ColumnDefinitions="2*,14,3*">
+                <panels:FieldBlock Label="{app:Tr Hashtag}" Keys="hashtag">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Classes="muted" Text="#" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBox x:Name="hashtag" />
+                  </DockPanel>
+                </panels:FieldBlock>
+                <panels:FieldBlock Grid.Column="2" Label="{app:Tr Discord}" Keys="discord">
+                  <TextBox x:Name="discord" PlaceholderText="https://discord.gg/…" />
+                </panels:FieldBlock>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- Banner -->
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <DockPanel>
+                <Button x:Name="btRestoreBanner" DockPanel.Dock="Right" Classes="link" Content="{app:Tr Restore}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="cardTitle" Text="{app:Tr Banner}" Margin="0" />
+                  <TextBlock Classes="muted" Text="{app:Tr 'from the tournament, for layouts that show one'}" />
+                </StackPanel>
+              </DockPanel>
+              <DockPanel>
+                <Button x:Name="btRemoveBanner" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,0,0,0"
+                        ToolTip.Tip="{app:Tr 'Remove the banner'}"><theming:Icon Kind="cancel" /></Button>
+                <Border Classes="tile" Height="96" MinWidth="120">
+                  <Panel>
+                    <Image x:Name="BannerImage" Margin="2" />
+                    <TextBlock x:Name="BannerText" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  </Panel>
+                </Border>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- The side column -->
+        <StackPanel x:Name="Rail" Grid.Column="1" Width="280" Margin="14,0,0,0" Spacing="12">
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="cardTitle" Text="{app:Tr 'On stream'}" />
+              <Border x:Name="Preview" Height="124" Padding="10" CornerRadius="6" BorderBrush="{DynamicResource HdRaised}" BorderThickness="1">
+                <DockPanel>
+                  <DockPanel DockPanel.Dock="Top">
+                    <Border x:Name="PreviewLinkChip" DockPanel.Dock="Right" Classes="chip"><TextBlock x:Name="PreviewLink" /></Border>
+                    <TextBlock x:Name="PreviewTagline" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                  <Border VerticalAlignment="Bottom" Background="{DynamicResource HdSurface}" BorderBrush="{DynamicResource HdBorder}"
+                          BorderThickness="1" CornerRadius="4" Padding="8,6">
+                    <DockPanel>
+                      <Image x:Name="PreviewLogo" DockPanel.Dock="Left" Width="30" Height="30" Margin="0,0,8,0" />
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="PreviewName" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="PreviewDetail" Classes="muted" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DockPanel>
+              </Border>
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{app:Tr 'A rough idea of how layouts use these fields.'}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="cardTitle" Text="{app:Tr 'Sent to layouts'}" Margin="0" />
+                <TextBlock Classes="muted" Text="tournamentInfo.*" />
+              </StackPanel>
+              <Grid x:Name="Summary" ColumnDefinitions="Auto,12,*" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
