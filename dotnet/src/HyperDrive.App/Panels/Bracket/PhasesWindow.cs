@@ -66,6 +66,7 @@ public sealed class PhasesWindow : Window
         Title = Tr.App("Phases and players");
         Width = 420;
         Height = 700;
+        Controls.WindowPlacement.Remember(this, app.Settings, "bracket_phases_window");
         this[!BackgroundProperty] = this.GetResourceObservable("HdWindow").ToBinding();
         Confirm = Ask;
 

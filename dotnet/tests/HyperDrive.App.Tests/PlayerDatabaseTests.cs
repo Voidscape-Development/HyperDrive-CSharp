@@ -441,4 +441,27 @@ public class PlayerDatabaseTests
         Screenshot(dialog, "socials-dialog");
         dialog.Close();
     }
+
+    [AvaloniaFact]
+    public void SortsByColumn()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        app.Players.AddPlayers([P("""{"prefix": "", "gamerTag": "Alice", "name": "Zed"}"""), P("""{"prefix": "", "gamerTag": "Bob", "name": "Amy"}"""),
+            P("""{"prefix": "", "gamerTag": "Carol", "name": "Amy"}""")]);
+        var window = Open(app, 0);
+        var tab = window.PlayersTab;
+        Settle();
+        Assert.Equal(["Alice", "Bob", "Carol"], tab.Rows.Select(r => r.Tag));
+        tab.SortBy(1);
+        // The same real name stays in tag order
+        Assert.Equal(["Bob", "Carol", "Alice"], tab.Rows.Select(r => r.Tag));
+        tab.SortBy(1);
+        Assert.Equal(["Alice", "Bob", "Carol"], tab.Rows.Select(r => r.Tag));
+        tab.SortBy(0);
+        Assert.Equal(["Alice", "Bob", "Carol"], tab.Rows.Select(r => r.Tag));
+        tab.SortBy(0);
+        Assert.Equal(["Carol", "Bob", "Alice"], tab.Rows.Select(r => r.Tag));
+        Close(window);
+    }
 }

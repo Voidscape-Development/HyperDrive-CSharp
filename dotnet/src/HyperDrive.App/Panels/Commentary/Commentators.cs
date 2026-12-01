@@ -41,6 +41,11 @@ public sealed class Commentators
         app.State.Set("commentary", new JsonObject());
         SetCount(2);
         SetCharacters(1);
+        // A seed set by hand in the seed editor shows on the commentator it's for, as on the scoreboard
+        app.Seeds.SeedChanged += tag => OnUi(() =>
+        {
+            foreach (var c in _all) c.SeedOverrideChanged(tag);
+        });
         app.Games.GameLoaded += () => OnUi(() =>
         {
             foreach (var c in _all) c.ReloadCharacters();

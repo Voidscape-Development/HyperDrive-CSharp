@@ -88,6 +88,16 @@ public sealed class Commentator
         Changed?.Invoke();
     }
 
+    /// <summary>Shows the seed editor's change to this commentator's seed ("" for every player's).</summary>
+    public void SeedOverrideChanged(string tag)
+    {
+        if (Tag == "" || (tag != "" && tag != Tag)) return;
+        var seed = _app.Seeds.GetSeed(Tag);
+        // Clearing every seed shouldn't wipe a seed that came with the player
+        if (seed is null && tag == "") return;
+        SetSeed(seed ?? 0);
+    }
+
     public void SetSeed(int seed)
     {
         Seed = Math.Max(seed, 0);
@@ -332,6 +342,8 @@ public sealed class Commentator
         if (Has("state_code")) SetState(Text(data["state_code"]));
         if (Has("mains") && !noMains) ApplyMains(data["mains"]);
         if (data["seed"] is { } seed && Json.Number(seed) is { } s) SetSeed(s > 0 ? (int)s : 0);
+        // Seeds set by hand in the seed editor win over loaded ones
+        if (data["gamerTag"] is { } tag && Json.PyText(tag) != "" && _app.Seeds.GetOverride(Tag) is { } overridden) SetSeed(overridden);
         foreach (var key in new[] { "wins", "losses", "winPercentage" })
             if (data[key] is { } value) Set(key, value.DeepClone());
         Changed?.Invoke();

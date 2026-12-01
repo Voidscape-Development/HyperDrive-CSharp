@@ -43,6 +43,9 @@ public partial class PlayersTab : UserControl
     static string Str(System.Text.Json.Nodes.JsonNode? node) => node is null ? "" : Json.PyText(node);
     readonly List<MainRow> _mainRows = [];
     List<Row> _rows = [];
+    readonly List<(TextBlock Text, string Name)> _headers = [];
+    int _sortColumn;
+    bool _sortDescending;
     List<Item> _characters = [];
     bool _loadingForm, _needsRefresh = true, _selecting;
 
@@ -58,14 +61,20 @@ public partial class PlayersTab : UserControl
         InitializeComponent();
         if (app is null) return;
 
+        // Sorted by a column's header, and the other way round on a second click (Qt's sorting)
         string[] headers = ["Player", "Real Name", "Pronouns", "Country", "Socials"];
         Header.ColumnDefinitions = Columns();
         for (var i = 0; i < headers.Length; i++)
         {
-            var text = new TextBlock { Text = Tr.App(headers[i]), FontWeight = FontWeight.SemiBold, Classes = { "muted" } };
-            Grid.SetColumn(text, i);
-            Header.Children.Add(text);
+            var column = i;
+            var text = new TextBlock { FontWeight = FontWeight.SemiBold };
+            var button = new Button { Content = text, Classes = { "bar" }, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Left };
+            button.Click += (_, _) => SortBy(column);
+            Grid.SetColumn(button, i);
+            Header.Children.Add(button);
+            _headers.Add((text, Tr.App(headers[i])));
         }
+        ShowSort();
         Table.ItemTemplate = new FuncDataTemplate<Row>((row, _) => RowView(row));
         Table.SelectionChanged += (_, _) =>
         {
@@ -194,19 +203,44 @@ public partial class PlayersTab : UserControl
             return new Row(p.Key, Str(player["name"]), Str(player["pronoun"]), country,
                 string.Join(", ", socials.Select(s => Str(s.Value))),
                 string.Join("\n", socials.Select(s => $"{Core.Players.Socials.Label(s.Key)}: {Str(s.Value)}")), icon);
-        }).OrderBy(r => r.Tag, StringComparer.CurrentCultureIgnoreCase)];
+        })];
         Filter();
 
         // Deleted from somewhere else
         if (EditingTag is not null && !_app.Players.HasPlayer(EditingTag) && !Dirty) LoadForm(null);
     }
 
+    /// <summary>Sorts by a column (0 the tag): by it again, the other way round.</summary>
+    public void SortBy(int column)
+    {
+        _sortDescending = column == _sortColumn && !_sortDescending;
+        _sortColumn = column;
+        ShowSort();
+        Filter();
+    }
+
+    void ShowSort()
+    {
+        for (var i = 0; i < _headers.Count; i++)
+            _headers[i].Text.Text = _headers[i].Name + (i != _sortColumn ? "" : _sortDescending ? " ▼" : " ▲");
+    }
+
+    static string Column(Row r, int column) => column switch
+    {
+        1 => r.RealName, 2 => r.Pronoun, 3 => r.Country, 4 => r.Socials, _ => r.Tag,
+    };
+
     void Filter()
     {
         var selected = SelectedTags();
         var search = Search.Text ?? "";
-        Table.ItemsSource = _rows.Where(r => search == "" || new[] { r.Tag, r.RealName, r.Pronoun, r.Country, r.Socials }
-            .Any(t => t.Contains(search, StringComparison.CurrentCultureIgnoreCase))).ToList();
+        var shown = _rows.Where(r => search == "" || new[] { r.Tag, r.RealName, r.Pronoun, r.Country, r.Socials }
+            .Any(t => t.Contains(search, StringComparison.CurrentCultureIgnoreCase)));
+        var sorted = _sortDescending
+            ? shown.OrderByDescending(r => Column(r, _sortColumn), StringComparer.CurrentCultureIgnoreCase)
+            : shown.OrderBy(r => Column(r, _sortColumn), StringComparer.CurrentCultureIgnoreCase);
+        // Players with the same value stay in tag order
+        Table.ItemsSource = sorted.ThenBy(r => r.Tag, StringComparer.CurrentCultureIgnoreCase).ToList();
         SelectTags(selected);
         CountLabel.Text = Rows.Count == _rows.Count ? string.Format(Tr.App("{0} players"), _rows.Count)
             : string.Format(Tr.App("{0} of {1} players"), Rows.Count, _rows.Count);

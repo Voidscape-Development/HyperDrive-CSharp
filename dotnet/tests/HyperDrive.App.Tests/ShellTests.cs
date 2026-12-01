@@ -242,4 +242,25 @@ public class ShellTests
 #pragma warning restore CS0618
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void RemembersWindowPlacement()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        // An old Qt geometry is ignored
+        app.Settings.Set("bracket_phases_window", "AdnQywADAAAAAA==");
+        var window = new Avalonia.Controls.Window { Width = 500, Height = 400 };
+        Controls.WindowPlacement.Remember(window, app.Settings, "bracket_phases_window");
+        window.Show();
+        Assert.Equal(500, window.Width);
+        window.Width = 640;
+        window.Close();
+        Assert.Equal(640, Core.Json.Number(app.Settings.Get("bracket_phases_window.width")));
+        Assert.Equal(false, (bool?)app.Settings.Get("bracket_phases_window.maximized"));
+
+        var again = new Avalonia.Controls.Window { Width = 500, Height = 400 };
+        Controls.WindowPlacement.Remember(again, app.Settings, "bracket_phases_window");
+        Assert.Equal(640, again.Width);
+    }
 }

@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         _app = app;
         _factory = new DockFactory(PanelRegistry.Create(app));
         _workspaces = new Workspaces(app.Settings);
+        Controls.WindowPlacement.Remember(this, app.Settings, "main_window");
         // The program starts with one scoreboard (the scoreboard panel makes them)
         app.Scoreboards.SetAmount(1);
         SetLayout(_workspaces.Last);

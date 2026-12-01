@@ -218,4 +218,20 @@ public class CommentaryTests
         Assert.True(File.Exists(ShellTests.Screenshot(window, "commentary-light")));
         window.Close();
     }
+
+    /// <summary>Seeds set by hand in the seed editor win over loaded ones, and follow its changes.</summary>
+    [AvaloniaFact]
+    public void CommentatorsFollowTheSeedEditor()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        app.Seeds.SetSeed("Azure", 4);
+        var commentator = app.Commentary.All[0];
+        commentator.SetData(JsonNode.Parse("""{"gamerTag": "Azure", "seed": 9}""")!.AsObject(), dontLoadFromDB: true);
+        Assert.Equal(4, commentator.Seed);
+        app.Seeds.SetSeed("Azure", 2);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, commentator.Seed);
+        Assert.Equal(2, (int)app.State.Get($"{commentator.Path}.seed")!);
+    }
 }
