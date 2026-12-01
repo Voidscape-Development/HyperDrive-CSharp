@@ -1,0 +1,254 @@
+<!-- The Stage panel (ScoreboardStageWidget.py): which scoreboards the ruleset is for, the ruleset
+     (a saved or start.gg one, its name and saving it), the stage grid, the stage strike page's
+     links, and the rules: game 1's strike order, the bans after each game and the stage clause. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App"
+             xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.Stage.StageView">
+  <!-- Neutral stages are the accent; counterpick ones a blue that stands apart from it by its
+       lightness too (RulesetEditor.py's CounterpickColor) -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <SolidColorBrush x:Key="StageNone" Color="Transparent" />
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="StageCounterpick" Color="#6ea8ff" />
+          <SolidColorBrush x:Key="StageOnCounterpick" Color="#111111" />
+          <SolidColorBrush x:Key="StageError" Color="#ff6b61" />
+          <SolidColorBrush x:Key="StageOk" Color="#3fbf6f" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="StageCounterpick" Color="#2f6fd6" />
+          <SolidColorBrush x:Key="StageOnCounterpick" Color="#ffffff" />
+          <SolidColorBrush x:Key="StageError" Color="#d93a30" />
+          <SolidColorBrush x:Key="StageOk" Color="#23874a" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Border.bar">
+      <Setter Property="BorderBrush" Value="{DynamicResource HdRaised}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="16,8" />
+    </Style>
+    <Style Selector="TextBlock.field">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource HdMuted}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Padding" Value="16,14,16,16" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdRaised}" />
+    </Style>
+    <Style Selector="Border.pill">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="12,3" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.segmented">
+      <Setter Property="Background" Value="{DynamicResource HdWindow}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdRaised}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Padding" Value="3" />
+    </Style>
+    <Style Selector="ToggleButton.segment">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource HdMuted}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Padding" Value="10,3" />
+    </Style>
+    <Style Selector="ToggleButton.segment:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HdRaised}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+      <Setter Property="Foreground" Value="{DynamicResource HdText}" />
+    </Style>
+    <Style Selector="Button.step">
+      <Setter Property="MinWidth" Value="26" />
+      <Setter Property="Padding" Value="0,2" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.flat">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector="Button.dashed">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource HdMuted}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.strikeRow">
+      <Setter Property="Background" Value="{DynamicResource HdWindow}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HdRaised}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Padding" Value="8,4,4,4" />
+    </Style>
+    <Style Selector="Border.stageTile">
+      <Setter Property="Background" Value="{DynamicResource HdSurface}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    </Style>
+    <Style Selector="Border.stageTile:pointerover">
+      <Setter Property="Background" Value="{DynamicResource HdRaisedHover}" />
+    </Style>
+    <Style Selector="Border.stageTile:focus">
+      <Setter Property="BorderBrush" Value="{DynamicResource HdText}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Applies to: which scoreboards the ruleset is for -->
+    <Border DockPanel.Dock="Top" Classes="bar">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <StackPanel x:Name="ScopeRight" Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="10,0,0,0">
+          <Border x:Name="ValidationPill" Classes="pill">
+            <TextBlock x:Name="ValidationText" FontWeight="Bold" />
+          </Border>
+          <Button x:Name="ResetStrikeButton">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="undo" />
+              <TextBlock Text="{app:Tr 'Restart stage strike'}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10" Margin="0,0,10,0">
+            <TextBlock Classes="field" Text="{app:Tr 'Applies to'}" />
+            <ComboBox x:Name="ScoreboardSelect" MinWidth="200" ToolTip.Tip="{app:Tr 'Edit ruleset for'}" />
+            <CheckBox x:Name="OwnRuleset" Content="{app:Tr 'Use its own ruleset'}"
+                      ToolTip.Tip="{app:Tr 'Give this scoreboard a ruleset of its own instead of the one shared by all scoreboards'}" />
+          </StackPanel>
+          <TextBlock x:Name="EditingLabel" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </Grid>
+    </Border>
+
+    <!-- The ruleset: a saved or start.gg one, its name and saving it -->
+    <Border DockPanel.Dock="Top" Classes="bar">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
+            <TextBlock Classes="field" Text="{app:Tr Ruleset}" />
+            <ComboBox x:Name="RulesetSelect" MinWidth="220" />
+            <TextBlock Classes="field" Text="{app:Tr Name}" Margin="6,0,0,0" />
+          </StackPanel>
+          <TextBox x:Name="RulesetName" Margin="10,0,0,0" PlaceholderText="{app:Tr 'Ruleset Name'}" />
+        </DockPanel>
+        <StackPanel x:Name="RulesetRight" Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="10,0,0,0">
+          <TextBlock x:Name="DirtyLabel" VerticalAlignment="Center" Foreground="{DynamicResource HdAccentText}" />
+          <Button x:Name="RevertButton" ToolTip.Tip="{app:Tr 'Load the selected ruleset again, dropping your changes'}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="undo" />
+              <TextBlock Text="{app:Tr Revert}" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="DeleteButton" ToolTip.Tip="{app:Tr 'Delete the saved ruleset'}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="cancel" />
+              <TextBlock Text="{app:Tr Delete}" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="SaveButton" Classes="accent">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="save" />
+              <TextBlock x:Name="SaveText" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <Grid x:Name="Body" Margin="16,14" ColumnDefinitions="*,370" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="14">
+        <StackPanel x:Name="LeftColumn" Spacing="14">
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <StackPanel x:Name="StagesRight" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                  <TextBox x:Name="StageSearch" Width="200" PlaceholderText="{app:Tr 'Search stages'}" />
+                  <ContentControl x:Name="StageFilterHost" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                  <TextBlock Classes="cardTitle" Margin="0" Text="{app:Tr Stages}" />
+                  <TextBlock x:Name="NeutralCount" FontWeight="Bold" Foreground="{DynamicResource HdAccentText}" />
+                  <TextBlock x:Name="CounterpickCount" FontWeight="Bold" Foreground="{DynamicResource StageCounterpick}" />
+                  <TextBlock x:Name="UnusedCount" Classes="muted" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="{app:Tr 'Click a stage to change it: not used → neutral (game 1) → counterpick (the following games). Right-click to pick one.'}" />
+              <TextBlock x:Name="NoStages" Classes="muted" Text="{app:Tr 'Load a game to pick its stages.'}" />
+              <WrapPanel x:Name="StageGrid" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="cardTitle" Margin="0" Text="{app:Tr 'Stage strike page'}" />
+                <TextBlock Classes="muted" Text="{app:Tr 'Open it on a phone or tablet on the same network.'}" />
+              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                <TextBlock Classes="muted" VerticalAlignment="Center" Text="{app:Tr 'Stage strike'}" />
+                <TextBlock x:Name="StageStrikeLink" Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource HdAccentText}" TextTrimming="CharacterEllipsis" Cursor="Hand" />
+                <Button x:Name="CopyStageStrike" Grid.Column="2" Classes="flat" ToolTip.Tip="{app:Tr 'Copy the link'}">
+                  <theming:Icon Kind="copy" Width="14" Height="14" />
+                </Button>
+                <TextBlock Grid.Row="1" Classes="muted" VerticalAlignment="Center" Text="{app:Tr 'Characters only'}" />
+                <TextBlock x:Name="CharactersLink" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource HdAccentText}" TextTrimming="CharacterEllipsis" Cursor="Hand" />
+                <Button x:Name="CopyCharacters" Grid.Row="1" Grid.Column="2" Classes="flat" ToolTip.Tip="{app:Tr 'Copy the link'}">
+                  <theming:Icon Kind="copy" Width="14" Height="14" />
+                </Button>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel x:Name="Rail" Grid.Column="1" Spacing="14">
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="cardTitle" Margin="0" Text="{app:Tr 'Game 1 striking'}" />
+                <TextBlock Classes="muted" Text="{app:Tr 'strike order'}" />
+              </StackPanel>
+              <ContentControl x:Name="PipsHost" />
+              <TextBlock x:Name="StrikeMessage" TextWrapping="Wrap" />
+              <StackPanel x:Name="StrikeRows" Spacing="6" />
+              <Button x:Name="AddStepButton" Classes="dashed" Content="{app:Tr '+ Add a step'}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="{app:Tr 'A wins rock-paper-scissors and strikes first; the players then take turns.'}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="cardTitle" Margin="0" Text="{app:Tr 'Bans after each game'}" />
+                <TextBlock x:Name="BansNote" Classes="muted" />
+              </StackPanel>
+              <ContentControl x:Name="BanModeHost" />
+              <StackPanel x:Name="BanRows" Spacing="6" />
+              <Button x:Name="AddBestOfButton" Classes="dashed" Content="{app:Tr '+ Add a best-of'}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="cardTitle" Margin="0" Text="{app:Tr 'Stage clause'}" />
+              <ContentControl x:Name="ClauseHost" />
+              <TextBlock x:Name="ClauseHelp" Classes="muted" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

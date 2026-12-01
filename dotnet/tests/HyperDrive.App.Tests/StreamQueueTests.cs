@@ -30,6 +30,12 @@ public sealed class QueueScoreboard(int number) : IScoreboard
     public void ChangeSetData(JsonObject data) => Calls.Add(data.ToJsonString());
     public void Finish(JsonNode? setId) => SetFinished?.Invoke(setId);
     public void Loaded() => NewSetLoaded?.Invoke();
+    // What the stage strike uses: not the stream queue's
+    public void GamesEdited() { }
+    public bool TeamsSwapped => false;
+    public int PlayersPerTeam => 1;
+    public int CharactersPerPlayer => 1;
+    public void SetScore(int team1, int team2) { }
 }
 
 // The stream queue panel's part of test_stream_queue.py and test_stream_queue_refresh.py: loading

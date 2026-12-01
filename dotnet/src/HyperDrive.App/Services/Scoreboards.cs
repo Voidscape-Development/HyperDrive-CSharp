@@ -36,7 +36,27 @@ public interface IScoreboard
     /// (ScoreboardWidget's SetFinished signal). Raised on the UI thread.</summary>
     event Action<JsonNode?>? SetFinished;
 
-    /// <summary>Another set was loaded into it (ScoreboardWidget's NewSetLoaded signal).</summary>
+
+    /// <summary>Call after changing <see cref="Games"/> from outside (the stage strike sets each
+    /// game's stage), so the scoreboard shows and exports them (GameReportController.Edited).</summary>
+    void GamesEdited();
+
+    /// <summary>Whether its teams are swapped: the stage strike's players are the teams as shown,
+    /// so swapped teams strike as the other player.</summary>
+    bool TeamsSwapped { get; }
+
+    /// <summary>Players per team (its playerNumber), for the stage strike page.</summary>
+    int PlayersPerTeam { get; }
+
+    /// <summary>Characters per player (its charNumber), for the stage strike page.</summary>
+    int CharactersPerPlayer { get; }
+
+    /// <summary>Sets the score of team 1 and team 2, by team (not as displayed): the stage strike's
+    /// games won (ChangeSetData with team1score / team2score).</summary>
+    void SetScore(int team1, int team2);
+
+    /// <summary>A new set was loaded on it (its NewSetLoaded signal): the previous set's stage
+    /// strike restarts.</summary>
     event Action? NewSetLoaded;
 }
 
