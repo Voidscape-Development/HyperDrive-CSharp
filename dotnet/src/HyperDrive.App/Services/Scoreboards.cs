@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using HyperDrive.Core;
 using HyperDrive.Core.Reporting;
 
@@ -12,6 +13,31 @@ public interface IScoreboard
 
     /// <summary>The games of its set: who won each, on which stage, with which characters.</summary>
     GameReport Games { get; }
+
+    /// <summary>Loads a set, as ScoreboardWidget's NewSetSelected signal does: {"id": start.gg set
+    /// id, "auto_update": "set"} loads that set and follows it.</summary>
+    void NewSetSelected(JsonObject data);
+
+    /// <summary>Stops following a set, stream or station (ScoreboardWidget.StopAutoUpdate);
+    /// clearVariables also forgets what was followed.</summary>
+    void StopAutoUpdate(bool clearVariables = false);
+
+    /// <summary>Clears the players, teams and set (ScoreboardWidget.CommandClearAll).</summary>
+    void CommandClearAll();
+
+    /// <summary>Resets both teams' scores to 0 (ScoreboardWidget.ClearScore).</summary>
+    void ClearScore();
+
+    /// <summary>Changes the set's data, as ScoreboardWidget's ChangeSetData signal does: e.g.
+    /// {"team": 1, "player": 1, "data": {"gamerTag": "..."}} or {"round_name": "..."}.</summary>
+    void ChangeSetData(JsonObject data);
+
+    /// <summary>The set on it is over, reported here or finished on start.gg: its set id
+    /// (ScoreboardWidget's SetFinished signal). Raised on the UI thread.</summary>
+    event Action<JsonNode?>? SetFinished;
+
+    /// <summary>Another set was loaded into it (ScoreboardWidget's NewSetLoaded signal).</summary>
+    event Action? NewSetLoaded;
 }
 
 /// <summary>
