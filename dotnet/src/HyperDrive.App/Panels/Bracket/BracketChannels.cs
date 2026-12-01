@@ -421,19 +421,3 @@ public sealed class BracketChannels
         };
     }
 }
-
-/// <summary>Python's bool() of a JSON value.</summary>
-internal static class Py
-{
-    public static bool Truthy(JsonNode? node) => node switch
-    {
-        null => false,
-        JsonValue v when v.GetValueKind() == System.Text.Json.JsonValueKind.True => true,
-        JsonValue v when v.GetValueKind() == System.Text.Json.JsonValueKind.False => false,
-        JsonValue v when Json.Number(v) is { } n => n != 0,
-        JsonValue v when v.TryGetValue(out string? s) => s != "",
-        JsonObject o => o.Count > 0,
-        JsonArray a => a.Count > 0,
-        _ => true,
-    };
-}
