@@ -83,7 +83,7 @@ public class LayoutThemesTests
         Assert.True(File.Exists(Screenshot(window, "layout-themes-default")));
 
         // Changing a built-in theme's option: the user's own copy, in use
-        var primary = (ColorButton)window.Editors[("general", "primary_color")].Control;
+        var primary = (ThemeColorButton)window.Editors[("general", "primary_color")].Control;
         Assert.Equal("#ffb800", primary.Color);
         Assert.False(window.ShowsChanged("general", "primary_color"));
         primary.Pick("#FF0000");
@@ -131,7 +131,7 @@ public class LayoutThemesTests
         Assert.True(window.ThemeCards.Single(c => c.ThemeName == BuiltinPrefix + "esports_neon").IsChecked);
         var applyColors = (ToggleSwitch)window.Editors[("general", "apply_colors")].Control;
         Assert.True(applyColors.IsChecked);
-        Assert.Equal("#00e5ff", ((ColorButton)window.Editors[("general", "primary_color")].Control).Color);
+        Assert.Equal("#00e5ff", ((ThemeColorButton)window.Editors[("general", "primary_color")].Control).Color);
         Assert.True(((FillEditor)window.Editors[("general", "background")].Control).Second.IsVisible);
 
         // Sponsor colors only while they're custom; a glow's own color only while it's picked

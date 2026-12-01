@@ -9,9 +9,9 @@ using HyperDrive.Core.Layouts;
 
 namespace HyperDrive.App.Windows;
 
-/// <summary>A color, with alpha, picked from a flyout (ColorButton.py): swatches, a hex code
+/// <summary>A color, with alpha, picked from a flyout (ThemeColorButton.py): swatches, a hex code
 /// (#rrggbb or #aarrggbb) and an opacity slider.</summary>
-public sealed class ColorButton : Button
+public sealed class ThemeColorButton : Button
 {
     static readonly string[] Swatches =
     [
@@ -27,7 +27,7 @@ public sealed class ColorButton : Button
 
     protected override Type StyleKeyOverride => typeof(Button);
 
-    public ColorButton()
+    public ThemeColorButton()
     {
         _swatch[!Border.BorderBrushProperty] = _swatch.GetResourceObservable("HdBorder").ToBinding();
         Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _swatch, _hex } };
@@ -124,9 +124,9 @@ public sealed class ColorButton : Button
 /// gradient's controls only show while it's on.</summary>
 public sealed class FillEditor : WrapPanel
 {
-    public ColorButton First { get; } = new();
+    public ThemeColorButton First { get; } = new();
     public CheckBox Gradient { get; } = new() { Content = Tr.T("layout_themes", "Gradient") };
-    public ColorButton Second { get; } = new();
+    public ThemeColorButton Second { get; } = new();
     public ComboBox Direction { get; } = new() { MinWidth = 130 };
     public NumericUpDown Position { get; } = new()
     {
@@ -228,7 +228,7 @@ public sealed class FieldEditor
             }
             case FieldType.Color:
             {
-                var button = new ColorButton();
+                var button = new ThemeColorButton();
                 button.ColorChanged += Changed;
                 (Control, _get, _set) = (button, () => button.Color, v => button.SetColor((string?)v));
                 break;

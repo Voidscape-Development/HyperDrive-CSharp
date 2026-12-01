@@ -31,6 +31,8 @@ public partial class App : Application
             window.Opened += async (_, _) =>
             {
                 Windows.AppWindows.UiMounted(services, window);
+                // The layout theme in use goes to the layouts at startup, as in Python
+                Windows.AppWindows.LayoutThemes(services);
                 await services.StartAsync();
             };
             desktop.ShutdownRequested += (_, _) => services.DisposeAsync().AsTask().GetAwaiter().GetResult();
