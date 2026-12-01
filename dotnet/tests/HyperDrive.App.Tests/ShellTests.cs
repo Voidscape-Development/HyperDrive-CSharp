@@ -176,7 +176,8 @@ public class ShellTests
         Assert.NotEmpty(names["match"]!.AsObject());
         Assert.Equal(400, ((Reply)app.WebActions.GetStates(null)!).Status);
         Assert.NotEmpty((JsonObject)app.WebActions.GetStates("US")!);
-        Assert.Equal(501, Assert.Throws<ActionError>(() => app.WebActions.TeamScoreup(1, 1)).Status);
+        // No scoreboard panel made, so no scoreboard
+        Assert.Equal(404, Assert.Throws<ActionError>(() => app.WebActions.TeamScoreup(1, 1)).Status);
         Assert.Equal("is_event", (string?)((JsonObject)app.WebActions.GetTournamentEvents("https://www.start.gg/tournament/t/event/e")!)["error"]);
     }
 }

@@ -1,0 +1,76 @@
+<!-- Picking a set of the tournament to load on a scoreboard (SelectSetWindow.py) -->
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:HyperDrive.App" xmlns:theming="using:HyperDrive.App.Theming"
+        x:Class="HyperDrive.App.Panels.Scoreboard.SelectSetWindow"
+        Title="{app:Tr 'Load a set'}" Width="1000" Height="640" MinWidth="640" MinHeight="400"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource HdWindow}" Foreground="{DynamicResource HdText}" FontFamily="{DynamicResource HdFont}">
+  <DockPanel Margin="12">
+    <!-- Title, refresh, search and filters -->
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <TextBlock x:Name="UpdatedLabel" Classes="muted" VerticalAlignment="Center" />
+          <Button x:Name="RefreshButton">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <theming:Icon Kind="refresh" />
+              <TextBlock Text="{app:Tr Refresh}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <TextBlock Text="{app:Tr 'Load a set'}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </DockPanel>
+      <TextBox x:Name="SearchBar" PlaceholderText="{app:Tr 'Search players, teams, round or phase'}" />
+      <WrapPanel x:Name="Filters" Orientation="Horizontal">
+        <StackPanel x:Name="ShowButtons" Orientation="Horizontal" Spacing="2" Margin="0,0,12,4" />
+        <ComboBox x:Name="StreamFilter" Margin="0,0,6,4" MinWidth="130" />
+        <ComboBox x:Name="StationFilter" Margin="0,0,6,4" MinWidth="130" />
+        <ComboBox x:Name="PhaseFilter" Margin="0,0,12,4" MinWidth="130" />
+        <CheckBox x:Name="HideEmptySlots" Content="{app:Tr 'Hide sets with an empty slot'}" Margin="0,0,0,4" />
+      </WrapPanel>
+      <DockPanel x:Name="Loading" IsVisible="False">
+        <TextBlock x:Name="StatusLabel" DockPanel.Dock="Right" Classes="muted" Margin="8,0,0,0" />
+        <ProgressBar x:Name="Progress" VerticalAlignment="Center" />
+      </DockPanel>
+    </StackPanel>
+
+    <!-- Cancel -->
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="{app:Tr Cancel}" IsCancel="True" />
+      <TextBlock x:Name="CountLabel" Classes="muted" VerticalAlignment="Center" />
+    </DockPanel>
+
+    <Grid ColumnDefinitions="*,300" ColumnSpacing="12">
+      <Panel>
+        <ListBox x:Name="SetList" />
+        <TextBlock x:Name="EmptyLabel" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False" />
+      </Panel>
+      <!-- The set picked -->
+      <Border Grid.Column="1" Classes="card">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Bottom" Spacing="8">
+            <CheckBox x:Name="KeepUpdated" Content="{app:Tr 'Keep scores updated'}"
+                      ToolTip.Tip="{app:Tr 'Update the scoreboard from the bracket while the set is played'}" />
+            <Button x:Name="LoadButton" Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Content="{app:Tr 'Load set'}" IsDefault="True" />
+          </StackPanel>
+          <StackPanel Spacing="8">
+            <TextBlock Classes="muted" FontSize="11" Text="{app:Tr 'Selected set'}" />
+            <TextBlock x:Name="DetailsEmpty" Classes="muted" TextWrapping="Wrap" Text="{app:Tr 'Pick a set from the list to see it here.'}" />
+            <StackPanel x:Name="DetailsPanel" Spacing="8">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock x:Name="Name1" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="Score1" Grid.Column="1" FontWeight="Bold" FontSize="15" />
+                <TextBlock x:Name="Members1" Grid.Row="1" Classes="muted" TextWrapping="Wrap" />
+                <TextBlock x:Name="Name2" Grid.Row="2" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="Score2" Grid.Row="2" Grid.Column="1" FontWeight="Bold" FontSize="15" />
+                <TextBlock x:Name="Members2" Grid.Row="3" Classes="muted" TextWrapping="Wrap" />
+              </Grid>
+              <Grid x:Name="Facts" ColumnDefinitions="Auto,*" ColumnSpacing="10" RowSpacing="4" />
+            </StackPanel>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

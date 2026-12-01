@@ -1,0 +1,34 @@
+<!-- The bar a scoreboard shows while it follows a set, a stream or a station (TrackingBar.py) -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App" xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.Scoreboard.TrackingBar">
+  <Border Background="{DynamicResource HdAccentSoft}" BorderBrush="{DynamicResource HdAccent}" BorderThickness="1"
+          CornerRadius="{DynamicResource ControlCornerRadius}" Padding="8,6">
+    <StackPanel Spacing="4">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+          <Button x:Name="ChangeButton" Classes="chip" Content="{app:Tr Change}" />
+          <Button x:Name="StopButton" Classes="chip" Content="{app:Tr Stop}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <theming:Icon Kind="station" />
+          <TextBlock x:Name="TitleLabel" FontWeight="SemiBold" />
+          <TextBlock x:Name="CountdownLabel" Classes="muted" />
+        </StackPanel>
+      </DockPanel>
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+        <TextBlock Classes="muted" Text="{app:Tr Now}" Margin="0,0,8,0" />
+        <TextBlock x:Name="NowLabel" Grid.Column="1" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="NextName" Grid.Row="1" Classes="muted" Text="{app:Tr Next}" Margin="0,0,8,0" />
+        <TextBlock x:Name="NextLabel" Grid.Row="1" Grid.Column="1" TextTrimming="CharacterEllipsis" />
+      </Grid>
+      <DockPanel x:Name="Notice" IsVisible="False">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+          <Button x:Name="LoadNowButton" Classes="chip" Content="{app:Tr 'Load now'}" />
+          <Button x:Name="HoldButton" Classes="chip" Content="{app:Tr Hold}" />
+        </StackPanel>
+        <TextBlock x:Name="NoticeLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </DockPanel>
+    </StackPanel>
+  </Border>
+</UserControl>
