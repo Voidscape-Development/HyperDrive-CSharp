@@ -22,6 +22,9 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="HyperDrive.App.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <AvaloniaResource Include="..\..\..\assets\icons\icon.png" Link="Assets\icon.png" />
     <AvaloniaResource Include="..\..\..\assets\icons\icon.ico" Link="Assets\icon.ico" />
   </ItemGroup>

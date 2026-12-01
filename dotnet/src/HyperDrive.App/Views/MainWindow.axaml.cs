@@ -7,6 +7,7 @@ using HyperDrive.App.Docking;
 using HyperDrive.App.Panels;
 using HyperDrive.App.Services;
 using HyperDrive.App.Windows;
+using HyperDrive.Core.Tournament;
 using AppTheme = HyperDrive.App.Theming.Theme;
 
 namespace HyperDrive.App.Views;
@@ -19,6 +20,8 @@ namespace HyperDrive.App.Views;
 public partial class MainWindow : Window
 {
     readonly AppServices _app;
+    /// <summary>Lists tournaments' events (tests swap in a fake).</summary>
+    internal TournamentEventLookup EventLookup { get => field ??= new(_app.Root, http: _app.Http, logger: _app.Log); set; }
     readonly DockFactory _factory;
     readonly Workspaces _workspaces;
     readonly HashSet<string> _activities = [];
@@ -55,7 +58,7 @@ public partial class MainWindow : Window
         MenuButton.Click += (_, _) => ShowMenu(MenuButton, MainMenu());
 
         var tdm = app.Tournament;
-        tdm.TournamentChanged += () => Dispatcher.UIThread.Post(UpdateBar);
+        tdm.TournamentChanged += () => Dispatcher.UIThread.Post(() => { UpdateBar(); LoadTournamentEvents(); });
         tdm.TournamentDataUpdated += _ => Dispatcher.UIThread.Post(UpdateBar);
         tdm.ActivityStarted += a => Dispatcher.UIThread.Post(() => { _activities.Add(a); UpdateBar(); });
         tdm.ActivityFinished += a => Dispatcher.UIThread.Post(() => { _activities.Remove(a); UpdateBar(); });
@@ -63,6 +66,7 @@ public partial class MainWindow : Window
         _workspaces.Changed += UpdateBar;
         AppWindows.State(app).Changed += UpdateBar;
         UpdateBar();
+        LoadTournamentEvents();
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
@@ -133,7 +137,7 @@ public partial class MainWindow : Window
         return item;
     }
 
-    MenuFlyout TournamentMenu()
+    internal MenuFlyout TournamentMenu()
     {
         var tdm = _app.Tournament;
         var menu = new MenuFlyout();
@@ -141,12 +145,77 @@ public partial class MainWindow : Window
         {
             var url = await InputDialog.Ask(this, Tr.App("Set tournament"), Tr.App("The event's link (start.gg):"),
                 _app.Settings.Get<string?>("TOURNAMENT_URL", null) ?? "");
-            if (url is not null) _app.WebActions.LoadTournament(url);
+            // A tournament, short link or slug picks one of its events first
+            if (TournamentEventLookup.Parse(url) is { Kind: TournamentInput.TournamentKind } parsed) await PickEvent(parsed);
+            else if (url is not null) _app.WebActions.LoadTournament(url);
         }));
         if (tdm.Provider is null) return menu;
         menu.Items.Add(Item(Tr.App("Repull entrants"), () => _app.DashboardActions.RepullEntrants()));
         menu.Items.Add(Item(Tr.App("Unload tournament"), () => _app.DashboardActions.UnloadTournament()));
+        if (_events is not { } events) return menu;
+
+        // The tournament's events, the loaded one checked. Without them (they couldn't be
+        // fetched), the event picker instead, which says why.
+        menu.Items.Add(new Separator());
+        menu.Items.Add(new MenuItem { Header = Tr.App(events.Events is null ? "Loading events..." : "Events in this tournament"), IsEnabled = false });
+        if (events.Events is [])
+            menu.Items.Add(Item(Tr.App("Select event..."), () => { if (tdm.EventPickerLink() is { } parsed) _ = PickEvent(parsed); }));
+        foreach (var e in events.Events ?? [])
+        {
+            var url = (string?)e["url"];
+            var loaded = TournamentEventLookup.IsSameEvent(url, tdm.Provider.Url);
+            var item = Item(Core.Json.PyText(e["name"] ?? url ?? ""), () => { if (!loaded && url is not null) _app.WebActions.LoadTournament(url); }, loaded);
+            ToolTip.SetTip(item, EventDetails(e));
+            menu.Items.Add(item);
+        }
         return menu;
+    }
+
+    // The loaded tournament's events for its menu: null events while they're fetched, none if they couldn't be
+    (string? Slug, List<JsonObject>? Events)? _events;
+
+    /// <summary>Fetches the loaded tournament's events. Another event of the same tournament keeps them.</summary>
+    void LoadTournamentEvents()
+    {
+        if (_app.Tournament.Provider?.Url is not { } url || TournamentEventLookup.ParseLink(url) is not { } parsed)
+        {
+            _events = null;
+            return;
+        }
+        if (_events is { } current && current.Slug == parsed.Slug && current.Events is not []) return;
+        _events = (parsed.Slug, null);
+        FetchEvents(parsed).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+        {
+            // Not if another tournament was loaded meanwhile
+            if (_events?.Slug == parsed.Slug)
+                _events = (parsed.Slug, t.IsCompletedSuccessfully ? [.. t.Result["events"]!.AsArray().Select(e => e!.AsObject())] : []);
+        }));
+    }
+
+    Task<JsonObject> FetchEvents(TournamentInput parsed)
+    {
+        var lookup = EventLookup;
+        return Task.Run(() => lookup.FetchTournamentEvents(parsed));
+    }
+
+    static string EventDetails(JsonObject e) => string.Join(" · ", new[] { Core.Json.PyText(e["game"] ?? ""),
+        Tr.App("{0} entrants").Replace("{0}", Core.Json.PyText(e["numEntrants"] ?? 0)) }.Where(s => s != ""));
+
+    async Task PickEvent(TournamentInput parsed)
+    {
+        JsonObject result;
+        try { result = await FetchEvents(parsed); }
+        catch (TournamentLookupException e)
+        {
+            await Message(Tr.App("Select an event"), Tr.App(e.Code == TournamentEventLookup.ErrorNoEvents
+                ? "This tournament has no events." : "The tournament could not be found. Check the link or slug and try again."));
+            return;
+        }
+        var events = result["events"]!.AsArray().Select(e => e!.AsObject()).ToList();
+        var labels = events.Select(e => $"{Core.Json.PyText(e["name"] ?? "")} · {EventDetails(e)}").ToList();
+        var selected = Math.Max(0, events.FindIndex(e => TournamentEventLookup.IsSameEvent((string?)e["url"], parsed.EventUrl)));
+        if (await InputDialog.Pick(this, Tr.App("Select an event"), Core.Json.PyText(result["tournamentName"] ?? ""), labels, selected) is { } i)
+            _app.WebActions.LoadTournament((string)events[i]["url"]!);
     }
 
     MenuFlyout CompletedSetsMenu()
@@ -307,6 +376,18 @@ public static class InputDialog
         string? result = null;
         var dialog = Dialog(title, label, box, () => result = box.Text ?? "", cancel: true);
         box.AttachedToVisualTree += (_, _) => box.Focus();
+        await dialog.ShowDialog(owner);
+        return result;
+    }
+
+    /// <summary>The index of the item picked, or null when cancelled.</summary>
+    public static async Task<int?> Pick(Window owner, string title, string label, IReadOnlyList<string> items, int selected = 0)
+    {
+        var list = new ListBox { ItemsSource = items, SelectedIndex = selected, MinWidth = 380, MaxHeight = 400 };
+        int? result = null;
+        var dialog = Dialog(title, label, list, () => result = list.SelectedIndex >= 0 ? list.SelectedIndex : null, cancel: true);
+        list.DoubleTapped += (_, _) => { result = list.SelectedIndex >= 0 ? list.SelectedIndex : null; dialog.Close(); };
+        list.AttachedToVisualTree += (_, _) => list.Focus();
         await dialog.ShowDialog(owner);
         return result;
     }

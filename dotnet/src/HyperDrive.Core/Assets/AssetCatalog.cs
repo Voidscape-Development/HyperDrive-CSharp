@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using SharpCompress.Archives;
 using SharpCompress.Common;
+using SharpCompress.Readers;
 
 namespace HyperDrive.Core.Assets;
 
@@ -261,9 +262,15 @@ public static class AssetCatalog
                         await using var part = File.OpenRead(path);
                         await part.CopyToAsync(output, cancel);
                     }
+                // Read in one pass: extracting entries one by one decompresses a solid archive again for each
                 using var sevenZip = ArchiveFactory.OpenArchive(archive, new SharpCompress.Readers.ReaderOptions());
-                foreach (var entry in sevenZip.Entries.Where(e => !e.IsDirectory))
-                    entry.WriteToDirectory(gameDir, new ExtractionOptions { ExtractFullPath = true, Overwrite = true });
+                using var reader = sevenZip.ExtractAllEntries();
+                while (reader.MoveToNextEntry())
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    if (!reader.Entry.IsDirectory)
+                        reader.WriteEntryToDirectory(gameDir, new ExtractionOptions { ExtractFullPath = true, Overwrite = true });
+                }
             }
             else
                 foreach (var path in paths) File.Move(path, Path.Combine(gameDir, Path.GetFileName(path)), overwrite: true);

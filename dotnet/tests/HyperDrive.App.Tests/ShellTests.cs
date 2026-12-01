@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Dock.Model.Controls;
 using Dock.Model.Core;
 using HyperDrive.App.Docking;
@@ -24,6 +25,67 @@ public class ShellTests
         window.CaptureRenderedFrame()?.Save(path);
 #pragma warning restore CS0618
         return path;
+    }
+
+    [AvaloniaFact]
+    public void PicksAnEventFromAList()
+    {
+        var owner = new Avalonia.Controls.Window();
+        owner.Show();
+        var pick = InputDialog.Pick(owner, "Select an event", "Genesis", ["Singles", "Doubles"], selected: 1);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var dialog = owner.OwnedWindows.Single();
+        var ok = dialog.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.IsDefault);
+        ok.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, pick.Result);
+    }
+
+    sealed class FakeLookup(string root, JsonObject? tournament) : Core.Tournament.TournamentEventLookup(root)
+    {
+        public int Queries;
+        protected override JsonObject? QueryTournament(string slug) { Queries++; return tournament?.DeepClone().AsObject(); }
+    }
+
+    static List<string> Headers(Avalonia.Controls.MenuFlyout menu) =>
+        [.. menu.Items.OfType<Avalonia.Controls.MenuItem>().Select(i => (string)i.Header! + (i.IsChecked ? " ✓" : ""))];
+
+    [AvaloniaFact]
+    public void ListsTheTournamentsEventsInItsMenu()
+    {
+        using var root = new TestRoot();
+        var app = root.Services();
+        var window = new MainWindow(app);
+        var lookup = new FakeLookup(root.Path, JsonNode.Parse("""
+            {"name": "Genesis", "slug": "tournament/genesis", "events": [
+              {"name": "Singles", "slug": "tournament/genesis/event/singles", "numEntrants": 64, "videogame": {"name": "Ultimate"}},
+              {"name": "Doubles", "slug": "tournament/genesis/event/doubles", "numEntrants": 16, "videogame": {"name": "Ultimate"}}]}
+            """)!.AsObject());
+        window.EventLookup = lookup;
+        void Load(string url)
+        {
+            app.Tournament.Provider = app.Tournament.CreateProvider(url);
+            app.Tournament.NoTournament(); // Raises TournamentChanged
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            for (var i = 0; i < 50 && window.TournamentMenu().Items.OfType<Avalonia.Controls.MenuItem>().Any(m => (string)m.Header! == "Loading events..."); i++)
+            {
+                Thread.Sleep(20);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            }
+        }
+
+        Load("https://www.start.gg/tournament/genesis/event/doubles");
+        Assert.Equal(["Load a different tournament...", "Repull entrants", "Unload tournament", "Events in this tournament", "Singles", "Doubles ✓"],
+            Headers(window.TournamentMenu()));
+        // Another event of the same tournament keeps the events fetched
+        Load("https://www.start.gg/tournament/genesis/event/singles");
+        Assert.Equal(1, lookup.Queries);
+        Assert.Contains("Singles ✓", Headers(window.TournamentMenu()));
+
+        // Events that couldn't be fetched leave the event picker, which says why
+        window.EventLookup = new FakeLookup(root.Path, null);
+        Load("https://www.start.gg/tournament/other/event/singles");
+        Assert.Equal("Select event...", Headers(window.TournamentMenu())[^1]);
     }
 
     [AvaloniaFact]

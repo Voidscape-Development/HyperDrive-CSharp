@@ -35,7 +35,8 @@ public partial class App : Application
                 Windows.AppWindows.LayoutThemes(services);
                 await services.StartAsync();
             };
-            desktop.ShutdownRequested += (_, _) => services.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            // Off the UI thread: disposing awaits, and its continuations would wait for the blocked UI thread
+            desktop.ShutdownRequested += (_, _) => Task.Run(() => services.DisposeAsync().AsTask()).GetAwaiter().GetResult();
         }
         base.OnFrameworkInitializationCompleted();
     }
