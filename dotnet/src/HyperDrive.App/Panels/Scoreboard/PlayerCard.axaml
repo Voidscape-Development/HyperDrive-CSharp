@@ -1,0 +1,72 @@
+<!-- A player of a scoreboard team (ScoreboardPlayer.ui, ScoreboardPlayerWidget.py) -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:HyperDrive.App" xmlns:theming="using:HyperDrive.App.Theming"
+             x:Class="HyperDrive.App.Panels.Scoreboard.PlayerCard">
+  <Border x:Name="Card" Classes="card" Padding="8">
+    <StackPanel Spacing="6">
+      <!-- The header: drag grip, details, tag and sponsor, moving the player -->
+      <DockPanel>
+        <Border x:Name="Grip" DockPanel.Dock="Left" Background="Transparent" Cursor="SizeAll" Padding="2,0,4,0"
+                VerticalAlignment="Center" ToolTip.Tip="{app:Tr 'Drag to move the player'}">
+          <theming:Icon Kind="grip" />
+        </Border>
+        <Button x:Name="DetailsButton" DockPanel.Dock="Left" Classes="bar" Padding="4" VerticalAlignment="Center">
+          <theming:Icon x:Name="DetailsIcon" Kind="arrow_down" Width="12" Height="12" />
+        </Button>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button x:Name="MoveUpButton" Classes="bar" Padding="4" ToolTip.Tip="{app:Tr 'Move up'}">
+            <theming:Icon Kind="arrow_up" Width="12" Height="12" />
+          </Button>
+          <Button x:Name="MoveDownButton" Classes="bar" Padding="4" ToolTip.Tip="{app:Tr 'Move down'}">
+            <theming:Icon Kind="arrow_down" Width="12" Height="12" />
+          </Button>
+        </StackPanel>
+        <Grid ColumnDefinitions="2*,5*" ColumnSpacing="4">
+          <TextBox x:Name="Sponsor" PlaceholderText="{app:Tr Sponsor, Context=Form}" />
+          <AutoCompleteBox x:Name="TagBox" Grid.Column="1" PlaceholderText="{app:Tr GamerTag, Context=Form}"
+                           FilterMode="ContainsOrdinal" MinimumPrefixLength="1" MaxDropDownHeight="300" FontWeight="SemiBold" />
+        </Grid>
+      </DockPanel>
+      <StackPanel x:Name="CharactersPanel" Spacing="4" />
+      <StackPanel x:Name="Details" Spacing="6">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+          <TextBox x:Name="RealName" PlaceholderText="{app:Tr 'Real Name', Context=Form}" />
+          <AutoCompleteBox x:Name="Pronoun" Grid.Column="1" PlaceholderText="{app:Tr Pronouns, Context=Form}"
+                           FilterMode="ContainsOrdinal" MinimumPrefixLength="0" />
+        </Grid>
+        <Grid x:Name="TwitterRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+          <TextBlock Classes="muted" Text="𝕏" VerticalAlignment="Center" />
+          <TextBox x:Name="Twitter" Grid.Column="1" PlaceholderText="{app:Tr 'Handle Only', Context=Form}" />
+          <CheckBox x:Name="Birthday" Grid.Column="2" Content="{app:Tr Birthday?, Context=Form}" />
+        </Grid>
+        <Grid x:Name="LocationRow" ColumnDefinitions="Auto,*,*" ColumnSpacing="4">
+          <theming:Icon Kind="location" VerticalAlignment="Center" ToolTip.Tip="{app:Tr Location}" />
+          <ComboBox x:Name="Country" Grid.Column="1" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
+                    PlaceholderText="{app:Tr Country}" />
+          <ComboBox x:Name="State" Grid.Column="2" HorizontalAlignment="Stretch" MaxDropDownHeight="360"
+                    PlaceholderText="{app:Tr Region, Context=Form}" />
+        </Grid>
+        <StackPanel x:Name="SeedRow" Orientation="Horizontal" Spacing="6">
+          <theming:Icon Kind="seed_leaf" VerticalAlignment="Center" ToolTip.Tip="{app:Tr Seed}" />
+          <NumericUpDown x:Name="Seed" Minimum="0" Maximum="100000" Increment="1" FormatString="0" Width="120" />
+        </StackPanel>
+        <TextBox x:Name="CustomText" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="100"
+                 PlaceholderText="{app:Tr 'Additional information'}" />
+        <StackPanel x:Name="BottomButtons" Orientation="Horizontal" Spacing="4">
+          <Button x:Name="SaveButton" FontSize="12">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <theming:Icon Kind="save" Width="12" Height="12" />
+              <TextBlock x:Name="SaveText" Text="{app:Tr 'Save new player'}" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="ClearButton" FontSize="12">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <theming:Icon Kind="undo" Width="12" Height="12" />
+              <TextBlock Text="{app:Tr Clear}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>
