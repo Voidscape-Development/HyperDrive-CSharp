@@ -2038,6 +2038,21 @@ type Mutation {
   acceptAccountInvite(contactInfoParams: contactInfoParams, msaUserParams: msaUserParams, regParams: regParams, updatePlayerParams: updatePlayerParams, userId: ID, userToken: String): User
 
   """
+  Quote the shipping for a checkout in a shop that ships Printful items. Null
+  for other shops. Rechecked when the order is placed.
+  """
+  calculateShopOrderShipping(
+    address: JSON
+    cart: JSON!
+    shopId: ID!
+
+    """
+    Bulk registration: quote each attendee's lines (attendeeIndex) as their own order.
+    """
+    splitByAttendee: Boolean
+  ): ShopOrderShipping
+
+  """
   Estimate the sales tax for a shop checkout. Rechecked when the order is placed.
   """
   calculateShopOrderTax(address: JSON, cart: JSON!, shipping: Float, shopId: ID!): Float
@@ -4473,6 +4488,34 @@ input ShopOrderMessagesQuery {
   """How many nodes to return for the page. Maximum value of 512"""
   perPage: Int = 25
   sortBy: String
+}
+
+"""
+Shipping quoted for a checkout in a shop that ships Printful items. Rechecked when the order is placed.
+"""
+type ShopOrderShipping {
+  """Total shipping to charge, in the shop's currency."""
+  amount: Float
+
+  """
+  With splitByAttendee: [{attendeeIndex, amount}], the shipping each attendee's order is charged.
+  """
+  attendeeShipping: JSON
+
+  """Seconds until the Printful quote may change; quote again after this."""
+  expiresIn: Int
+  id: ID
+  maxDeliveryDays: Int
+  minDeliveryDays: Int
+
+  """
+  Shipping for the items Printful ships separately; null when there are none.
+  """
+  printfulAmount: Float
+  printfulMethodName: String
+
+  """Shipping for the items the shop ships itself."""
+  staticAmount: Float
 }
 
 """Shop Product"""
