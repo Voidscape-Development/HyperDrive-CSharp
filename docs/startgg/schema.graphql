@@ -2112,6 +2112,11 @@ type Mutation {
     """The amount of the payment in the currency's smallest unit."""
     amount: Int!
 
+    """
+    Client secret of the payment intent to update (from startStripePayment response)
+    """
+    clientSecret: String
+
     """The ID of the entity the user is paying for."""
     entityId: ID!
 
